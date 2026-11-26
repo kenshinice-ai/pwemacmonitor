@@ -168,7 +168,7 @@ echo "── ship-content check ────────────────
 [[ -x ../ship-check.sh ]] || { echo "✗ ../ship-check.sh not found — it gates the release"; exit 1; }
 SHIP=$(../ship-check.sh "$APP_IN_DMG" --source Sources) || { echo "$SHIP"; echo "✗ stopping before publishing"; exit 1; }
 echo "$SHIP"
-SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings):)' <<<"$SHIP")
+SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings|bytes):)' <<<"$SHIP")
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
 
