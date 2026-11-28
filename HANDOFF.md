@@ -4,11 +4,11 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：Lee 点一次 Sparkle 的窗口（`Tools/update-test.sh`） · 负责：Lee · 卡在：没有 · 自 2026-11-28
+- **[阶段] 维护** — 下一步：在一台 M5 Pro 上取 `pwemon --probe --samples 45` 的输出（见「排着要做的」第一条） · 负责：Lee · 卡在：手边没有 M5 Pro · 自 2026-11-28
 
 ## 等 Lee
 
-- **[动手] 点一次 Sparkle 的窗口** — 运行 `Tools/update-test.sh`，照它印出的三步点（约 3 分钟）· 不做：「检查更新… → Install Update → 重启」这条路和提示框打开时羽翼是否还在动，没有人看过 · 自 2026-11-28
+没有。
 
 ## 自动更新（1.9.0，2026-11-28 发布并上线）
 
@@ -38,7 +38,8 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 更新：1.8.1 的测试副本在 127.0.0.1 的已签名清单上找到新版，退出时装好。`spctl -a -vv` 输出 `accepted`、`source=Notarized Developer ID`。
 - 请求：取清单和下载各一个 GET，`User-Agent: PWE Monitor/1.8.1 Sparkle/2.9.6`，另有 `Accept-Language`。没签名的清单被拒。
 - 旧开关：以前开着「自动检查」的人，升级后只检查、不自动下载，菜单项仍叫「自动检查」。关掉再打开，才是「自动更新」。
-- 未核实：Sparkle 的窗口（「检查更新…」那条路）。原因：脚本点不到菜单栏图标的右键菜单。见上面「等 Lee」。
+- Sparkle 的窗口（Lee 2026-11-28 用 `Tools/update-test.sh` 点过）：「检查更新…」弹出 1.9.0.99，点「Install Update」后测试副本退出再回来，版本是 1.9.0.99（23），签名核对通过。窗口开着时羽翼一直在动。
+- 正式的 1.9.0 上点「检查更新…」（Lee 2026-11-28）：去线上清单问了一次，回答没有更新的版本。
 - 线上实测（2026-11-28，部署之后）：
   - 清单 `https://pwestudio.site/updates/macmonitor.xml` 返回 200，写着 build 22、1.9.0。`sign_update --account pwe-tools --verify` 通过。
   - 站点上的 DMG 是 1,912,660 字节，校验和 `3eef4045…f6022551`，和 GitHub release 的一致，更新签名核对通过。
