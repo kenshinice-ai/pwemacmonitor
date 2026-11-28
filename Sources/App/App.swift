@@ -26,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
     private var monitor: Monitor!
-    private let updater = UpdateCheck()
 
     private var appearanceObserver: NSKeyValueObservation?
 
@@ -64,20 +63,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
-        // After the interface is up, and never during a snapshot run: a screenshot must not
-        // depend on what a server says today.
-        if !CommandLine.arguments.contains("--snapshot"), !CommandLine.arguments.contains("--updatecheck") {
-            Task { [weak self] in
-                guard let self else { return }
-                await self.updater.checkIfDue(enabled: self.monitor.updateChecks)
-                self.refreshIcon()
-            }
+        // After the interface is up, and only in an ordinary run: a screenshot or a self-check
+        // must not depend on what a server says today. Does nothing on the network unless the
+        // reader turned updates on.
+        if ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck"]
+            .allSatisfy({ !CommandLine.arguments.contains($0) }) {
+            Updater.shared.start()
         }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
         if CommandLine.arguments.contains("--bench-icon") { WingStatesCheck.bench(); NSApp.terminate(nil) }
-        if CommandLine.arguments.contains("--updatecheck") { exit(UpdateCheckSelfTest.run()) }
+        if CommandLine.arguments.contains("--updatecheck") { exit(UpdaterSelfTest.run()) }
         if let i = CommandLine.arguments.firstIndex(of: "--wing-states"), i + 1 < CommandLine.arguments.count {
             WingStatesCheck.write(to: CommandLine.arguments[i + 1])
             NSApp.terminate(nil)
@@ -322,21 +319,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.addItem(.separator())
         // Two items, because they answer two different questions. The first is "is there a
         // newer one" — asked now, by someone who asked. Pressing it is that check's consent, so
-        // it needs no switch in front of it. The second is "tell me without my asking", which
-        // does, and is off until it is turned on.
-        //
-        // Until 1.3.0 the first item opened the GitHub releases page and left the reader to
-        // compare version numbers. That is a link, not a check.
-        let updates = menu.addItem(
-            withTitle: updater.available.map {
-                String(format: L("menu.updateReady", "Download version %@…"), $0.version)
-            } ?? L("menu.updates", "Check for Updates…"),
-            action: #selector(checkForUpdates), keyEquivalent: "")
-        updates.target = self
-        let autoUpdates = menu.addItem(withTitle: L("menu.updatesAuto", "Check automatically"),
-                                       action: #selector(toggleUpdateChecks), keyEquivalent: "")
-        autoUpdates.state = monitor.updateChecks ? .on : .off
-        autoUpdates.target = self
+        // it needs no switch in front of it. The second is "do it without my asking", which
+        // does, and is off until it is turned on. Both are Sparkle's from 1.9 (Updater.swift);
+        // a build without Sparkle has neither.
+        if Updater.isBuilt {
+            let updater = Updater.shared
+            let updates = menu.addItem(
+                withTitle: updater.pending.map {
+                    String(format: L("menu.updateReady", "Install Version %@…"), $0)
+                } ?? L("menu.updates", "Check for Updates…"),
+                action: #selector(checkForUpdates), keyEquivalent: "")
+            updates.target = self
+            // Someone whose old "Check automatically" was carried over agreed to checks only,
+            // and the switch keeps saying what it does for them. Off and on again is the new one.
+            let checksOnly = updater.checksWithoutInstalling
+            let autoUpdates = menu.addItem(
+                withTitle: checksOnly ? L("menu.updatesCheckOnly", "Check Automatically")
+                                      : L("menu.updatesAuto", "Update Automatically"),
+                action: #selector(toggleUpdateChecks), keyEquivalent: "")
+            autoUpdates.state = updater.automaticallyChecks ? .on : .off
+            autoUpdates.target = self
+            // What it does and what leaves the machine, said where the switch is.
+            autoUpdates.toolTip = checksOnly
+                ? L("menu.updatesCheckOnlyTip", "Fetches the update list from pwestudio.site once a day and shows a new version in this menu. The request carries this app's name and version, nothing else.")
+                : L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request carries this app's name and version, nothing else. Only a version signed by PWE is installed.")
+        }
         let source = menu.addItem(withTitle: L("menu.source", "Source Code on GitHub"), action: #selector(openRepository), keyEquivalent: "")
         source.target = self
         let support = menu.addItem(withTitle: L("menu.support", "Support PWE…"), action: #selector(openSupport), keyEquivalent: "")
@@ -356,66 +363,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if key == "sensors" { monitor.showSensors.toggle() }
         else if let card = PanelCard(rawValue: key) { monitor.toggle(card) }
     }
-    @objc private func toggleUpdateChecks() {
-        monitor.updateChecks.toggle()
-        if monitor.updateChecks { Task { await updater.check() } }
-    }
+    @objc private func toggleUpdateChecks() { Updater.shared.automaticallyChecks.toggle() }
 
-    /// The manual check. Always says something — an answer that arrives silently is
-    /// indistinguishable from a menu item that does nothing. A version once put off with "Later"
-    /// is still the newest version, so asking shows it.
+    /// The manual check, or the waiting version. Sparkle's window always says something — an
+    /// answer that arrives silently is indistinguishable from a menu item that does nothing.
     @objc private func checkForUpdates() {
-        if let release = updater.available { return present(release) }
-        Task { @MainActor in
-            let outcome = await updater.check(manual: true)
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.alertStyle = .informational
-            switch outcome {
-            case .newer(let release):
-                return present(release)
-            case .current:
-                alert.messageText = L("update.current", "PWE Monitor is up to date.")
-                alert.informativeText = String(format: L("update.currentVersion", "Version %@"),
-                                               UpdateCheck.currentVersion)
-                alert.runModal()
-            case .unknown, .unreachable:
-                // The site answered without naming a release, or did not answer: either way this
-                // copy cannot say it is current, so it says what it knows and offers the page.
-                // One line each: loccheck scans for `L("key", "English")` within a line, so a
-                // call wrapped across two is a key it never sees and therefore never gates.
-                if outcome == .unknown {
-                    alert.messageText = L("update.unknown", "pwestudio.site did not say which version is newest.")
-                    alert.informativeText = L("update.seePage", "The download page shows the newest version.")
-                } else {
-                    alert.messageText = L("update.unreachable", "Could not reach pwestudio.site.")
-                    alert.informativeText = L("update.tryAgain", "Check your connection and try again, or open the download page.")
-                }
-                alert.addButton(withTitle: L("update.openPage", "Open Download Page"))
-                alert.addButton(withTitle: L("update.ok", "OK"))
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(UpdateCheck.downloadPage)
-                }
-            }
-        }
-    }
-
-    @MainActor private func present(_ release: UpdateCheck.Release) {
         NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.alertStyle = .informational
-        alert.messageText = String(format: L("update.ready", "Version %@ is out."), release.version)
-        alert.informativeText = release.notes
-            ?? String(format: L("update.youHave", "You have %@."), UpdateCheck.currentVersion)
-        // A button, not a command. Someone who has to be told to open Terminal and type
-        // `brew upgrade` is someone who stays on the version with the bug.
-        alert.addButton(withTitle: L("update.download", "Download"))
-        alert.addButton(withTitle: L("update.later", "Later"))
-        if alert.runModal() == .alertFirstButtonReturn {
-            NSWorkspace.shared.open(UpdateCheck.downloadPage)
-        } else {
-            updater.dismiss()
-        }
+        Updater.shared.checkNow()
     }
 
     @objc private func openRepository() { NSWorkspace.shared.open(Install.repositoryURL) }

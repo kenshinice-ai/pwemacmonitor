@@ -4,7 +4,8 @@
 #   Tools/release.sh 1.0.1
 #
 # Does, in order: preflight checks · version bump · build · notarise · staple · verify with
-# Gatekeeper · tag · GitHub release · Homebrew cask update. Stops at the first failure, and
+# Gatekeeper · ship-content check · Sparkle signature · tag · GitHub release · Homebrew cask
+# update. Stops at the first failure, and
 # refuses to start unless the signing identity and notarisation credentials are both in place —
 # there is no point discovering that halfway through.
 #
@@ -92,11 +93,25 @@ echo "✓ working tree clean"
 gh auth status >/dev/null 2>&1 || { echo "✗ gh is not authenticated (run: gh auth login)"; exit 1; }
 echo "✓ gh authenticated"
 
+# Sparkle (07 TOOLS/AUTO-UPDATE.md). build.sh builds without it when it cannot be found, which is
+# right for a lone clone and wrong for a release: installed copies would never hear of the next one.
+[[ -f ../sparkle-deps.sh ]] || { echo "✗ ../sparkle-deps.sh not found — a release must carry Sparkle"; exit 1; }
+SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle (../sparkle-deps.sh)"; exit 1; }
+export SPARKLE_DIR
+# The key that will sign the disk image must be the one installed copies trust. Always
+# --account pwe-tools: without it Sparkle's tools use another key, or make a new one.
+SPARKLE_PUBLIC="$("$SPARKLE_DIR/bin/generate_keys" --account pwe-tools -p 2>/dev/null)" || SPARKLE_PUBLIC=""
+[[ -n "$SPARKLE_PUBLIC" && "$SPARKLE_PUBLIC" == "$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" Resources/Info.plist)" ]] || {
+  echo "✗ the update-signing key (login keychain, account pwe-tools) is missing, or is not the"
+  echo "  SUPublicEDKey in Info.plist — copies already installed would refuse this release"
+  exit 1
+}
+echo "✓ update-signing key matches SUPublicEDKey"
+
 echo
-# The other apps carry a copy of UpdateCheck — three repositories, three build systems, nowhere
-# shared to put it. This is the one thing that duplication actually costs: nobody being told when
-# a fix reaches one copy and not the others. Skipped quietly when the file is not beside this app,
-# so a lone clone can still cut a release.
+# Sources that several PWE apps carry a copy of. This app left the list in 1.9, when Sparkle
+# replaced its copy of UpdateCheck; the check stays so that a file shared again later is covered
+# from the first release. Skipped quietly when the script is not beside this app.
 if [[ -x ../check-shared-sources.py ]]; then
   echo "== shared sources =========================================="
   ../check-shared-sources.py || exit 1
@@ -109,9 +124,10 @@ if [[ -x ../check-icloud-copies.py ]]; then
 fi
 
 echo "── self-checks ───────────────────────────────────────────"
-# The update check is the only outgoing request this app makes, and what it does not send is
-# printed in the app and on the download page. Gate that promise the way the build gates a
-# missing translation: before anything is built to ship.
+# The update check is the only outgoing request this app makes. That it stays off until turned
+# on, and what it sends, are printed in the app and on the download page. Gate that promise the
+# way the build gates a missing translation: before anything is built to ship. It also fails on a
+# build without Sparkle.
 ./build.sh >/dev/null
 "build/PWE Monitor.app/Contents/MacOS/pwemon" --updatecheck | sed 's/^/  /'
 # Two hundred samples must not cost a Mach port. Every release up to 1.5.2 leaked one per sample
@@ -164,13 +180,34 @@ echo
 echo "── ship-content check ────────────────────────────────────"
 # What is inside the app, which Gatekeeper does not ask: signer, hardened runtime, entitlements,
 # what it links, and no local path or staging address in its strings. Shared with the other PWE
-# apps (07 TOOLS/ship-check.sh); this app registers no allowed strings and no entitlements.
+# apps (07 TOOLS/ship-check.sh). What this app may carry is in Tools/ship-check.profile: four
+# Mach-O with Sparkle's three, no entitlements, and the loopback address of a test update feed.
 [[ -x ../ship-check.sh ]] || { echo "✗ ../ship-check.sh not found — it gates the release"; exit 1; }
-SHIP=$(../ship-check.sh "$APP_IN_DMG" --source Sources) || { echo "$SHIP"; echo "✗ stopping before publishing"; exit 1; }
+SHIP=$(../ship-check.sh "$APP_IN_DMG" --profile Tools/ship-check.profile --source Sources) || { echo "$SHIP"; echo "✗ stopping before publishing"; exit 1; }
 echo "$SHIP"
 SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings|bytes):)' <<<"$SHIP")
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
+
+echo
+echo "── Sparkle signature ─────────────────────────────────────"
+# Over the finished image: notarised and stapled, the bytes people will download. Before anything
+# is published, so a keychain that will not sign stops the release here and not after the tag.
+SPARKLE_SIG="$("$SPARKLE_DIR/bin/sign_update" --account pwe-tools "$DMG")" \
+  || { echo "✗ sign_update failed — installed copies could not be offered this release"; exit 1; }
+[[ "$SPARKLE_SIG" == *'sparkle:edSignature="'*'" length="'* ]] \
+  || { echo "✗ sign_update printed no signature: $SPARKLE_SIG"; exit 1; }
+"$SPARKLE_DIR/bin/sign_update" --account pwe-tools --verify "$DMG" \
+  "$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SPARKLE_SIG")" >/dev/null \
+  || { echo "✗ the signature just made does not verify"; exit 1; }
+# What the tools site needs for updates/macmonitor.xml (AUTO-UPDATE.md §3), kept beside the image.
+SPARKLE_NOTE="version $VERSION
+build $BUILD_NUMBER
+$SPARKLE_SIG
+sha256 $SHA"
+echo "$SPARKLE_NOTE" > "build/PWE-MAC-MONITOR-$VERSION.sparkle.txt"
+echo "$SPARKLE_NOTE" | sed 's/^/  /'
+echo "✓ signed for Sparkle"
 
 echo
 echo "── publish ───────────────────────────────────────────────"
@@ -206,3 +243,8 @@ echo "✓ cask updated in $TAP_REPO"
 echo
 echo "Done. https://github.com/$REPO/releases/tag/v$VERSION"
 echo "  brew install --cask kenshinice-ai/tap/pwe-mac-monitor"
+echo
+echo "Next, for installed copies to hear of it: give the tools-site session the four lines in"
+echo "  build/PWE-MAC-MONITOR-$VERSION.sparkle.txt"
+echo "for site/functions/_release.js (build, edSignature, length). Until that site is deployed,"
+echo "no installed copy is offered $VERSION."

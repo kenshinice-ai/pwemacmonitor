@@ -24,6 +24,18 @@ Copyright (c) 2024 vladkens · MIT Licence · [`licenses/macmon-MIT.txt`](licens
 
 ---
 
+## Sparkle — MIT
+
+From 1.9 the app updates itself with [Sparkle](https://sparkle-project.org) 2, whose framework is
+embedded unmodified in `Contents/Frameworks/` of the builds PWE releases. A build made without it
+(see the top of `build.sh`) contains none of it.
+
+Copyright (c) 2006–2017 Andy Matuschak, Elgato Systems GmbH, Kornel Lesiński, Mayur Pawashe and
+others · MIT Licence, with the licences of the code Sparkle itself includes · the full text is
+copied into the app at build time as `Contents/Resources/licenses/Sparkle-MIT.txt`
+
+---
+
 ## Apple private interfaces
 
 The app reads hardware telemetry through interfaces Apple does not publish: `libIOReport.dylib` and

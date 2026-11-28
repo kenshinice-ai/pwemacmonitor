@@ -164,8 +164,18 @@ The cask source lives in [`Casks/pwe-mac-monitor.rb`](Casks/pwe-mac-monitor.rb) 
 
 ### Upgrading
 
+From 1.9 the app can update itself. Right-click the wing and choose **Check for Updates…**, or
+turn on **Update Automatically**: once a day it fetches the update list from pwestudio.site, a new
+version downloads by itself, and it installs when you quit the app. It is off until you turn it
+on, and until then the app makes no request at all. A check sends one request whose User-Agent
+carries the app's name and version — no macOS version, no hardware, nothing that identifies the
+Mac. A version installs only if it carries PWE's update signature and our Developer ID.
+
+If you installed with Homebrew, either let the app update itself or use Homebrew — the cask is
+marked `auto_updates`, so a plain `brew upgrade` leaves the app to itself:
+
 ```bash
-brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor
 ```
 
 If Homebrew answers *"the latest version is already installed"* while the menu bar still shows the
@@ -173,7 +183,7 @@ old build, your copy of the tap is stale — Homebrew does not re-fetch a third-
 command:
 
 ```bash
-brew update && brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+brew update && brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor
 ```
 
 The cask quits the running app before replacing it, which a menu-bar app needs: otherwise the
@@ -230,24 +240,27 @@ falls back to an ad-hoc signature when it is not — saying so plainly either wa
 Tools/release.sh 1.0.1
 ```
 
-Bumps the version, builds, signs, notarises, staples, asks Gatekeeper for its verdict, tags,
-publishes the GitHub release and updates the Homebrew cask. It refuses to start unless the signing
-identity and the notarisation credentials are both present, rather than discovering that halfway
-through.
+Bumps the version, builds, signs, notarises, staples, asks Gatekeeper for its verdict, signs the
+disk image for Sparkle, tags, publishes the GitHub release and updates the Homebrew cask. It
+refuses to start unless the signing identity, the notarisation credentials and the update-signing
+key are all present, rather than discovering that halfway through. Installed copies hear of the
+release only once the update feed on pwestudio.site carries it; the script prints what the feed
+needs and where it saved it.
 
 Before it builds anything to ship it runs three checks, and stops on the first that fails:
 
 | Check | What it proves |
 |---|---|
-| `pwemon --updatecheck` | The update request sends product, version and OS, and nothing else. |
+| `pwemon --updatecheck` | Update checks are off until turned on; a check sends the app's name and version in its User-Agent and nothing else; the feed and the key are the ones installed copies trust; the build has Sparkle in it. |
 | `pwemon --portcheck` | Two hundred samples do not cost a Mach port. [Why that one exists](docs/sampling.md). |
 | `Tools/thresholds` | Every band in the interface, across every reachable reading. |
 
 After notarising — the app on its own, then the disk image, each stapled — and before it tags, it
 asks one more question of the app inside the disk image: `../ship-check.sh` (shared by the PWE apps
 in `07 TOOLS/`). It stops unless the app carries its own ticket, is signed by our Developer ID with
-the hardened runtime and no entitlements, links only system libraries, and has no local path,
-loopback or staging address in its strings. Its summary goes first in the GitHub release notes.
+the hardened runtime and no entitlements, links only system libraries and the Sparkle framework
+inside its own bundle, and has no local path, loopback or staging address in its strings beyond
+the ones registered in `Tools/ship-check.profile`. Its summary goes first in the GitHub release notes.
 
 > ⚠️ Run it with the Mac unlocked, and keep it unlocked until it finishes. With the screen locked
 > `notarytool` cannot read its stored profile, and the script stops at preflight saying the
@@ -376,6 +389,7 @@ Sources/App/           the interface
   StatusIcon.swift       menu-bar glyph
   DashboardView.swift    the popover
   Install.swift          first-run install helper
+  Updater.swift          updates, with Sparkle — and a stub when built without it
   App.swift              app delegate, menus, CLI
 ```
 

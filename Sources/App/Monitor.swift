@@ -100,9 +100,6 @@ final class Monitor: ObservableObject {
         if hiddenCards.contains(card) { hiddenCards.remove(card) } else { hiddenCards.insert(card) }
     }
     @Published var launchAtLogin: Bool { didSet { applyLaunchAtLogin() } }
-    /// Whether the app may ask the site once a day whether a newer version exists. Off until it
-    /// is turned on; pressing "Check for Updates…" is a separate, one-off consent.
-    @Published var updateChecks: Bool { didSet { defaults.set(updateChecks, forKey: "updateChecks") } }
     @Published var language: Language {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }
     }
@@ -147,7 +144,6 @@ final class Monitor: ObservableObject {
         showSensors = defaults.bool(forKey: "showSensors")
         hiddenCards = Monitor.storedHiddenCards()
         launchAtLogin = SMAppService.mainApp.status == .enabled
-        updateChecks = defaults.bool(forKey: "updateChecks")
         // Through a local: the compiler will not let `Loc` read back `self.language` until every
         // stored property is up, and the string tables have to be pointed at the right language
         // before anything below builds a label out of them.

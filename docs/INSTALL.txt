@@ -19,10 +19,11 @@ normally — there is no warning to click through and nothing to allow in System
 If macOS ever does warn you about a copy of this app, that copy did not come from us.
 
 UPDATING
-Quit the running app from the menu bar first, then drag the new version across.
-Or install it with Homebrew, which handles that for you:
-   brew install --cask kenshinice-ai/tap/pwe-mac-monitor
-   brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+Right-click the wing and choose "Check for Updates…". Or turn on "Update Automatically":
+once a day the app fetches the update list from pwestudio.site, downloads a new version
+by itself and installs it when you quit. It is off until you turn it on. A check sends the
+app's name and version, nothing else.
+To update by hand: quit the app from the menu bar, then drag the new version across.
 
 REQUIREMENTS
 macOS 14 (Sonoma) or later, on an Apple Silicon Mac (M1 or newer).
@@ -42,10 +43,10 @@ that do not exist on Intel hardware.
 如果 macOS 对某个副本发出了警告,那个副本不是我们发出的。
 
 更新
-先从菜单栏退出正在运行的版本,再把新版本拖进去。
-或者用 Homebrew 安装,它会替你处理这一步:
-   brew install --cask kenshinice-ai/tap/pwe-mac-monitor
-   brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+右键点羽翼，选「检查更新…」。或者打开「自动更新」：App 每天向 pwestudio.site 取一次
+更新清单，有新版本就自动下载，在你退出时安装。这个开关默认是关的。一次检查只发 App 的
+名字和版本号，没有别的。
+手动更新：先从菜单栏退出 App，再把新版本拖进去。
 
 系统要求
 macOS 14(Sonoma)或更高,Apple 芯片 Mac(M1 及以后)。

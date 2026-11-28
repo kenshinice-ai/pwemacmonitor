@@ -141,15 +141,24 @@ Cask 源在 [`Casks/pwe-mac-monitor.rb`](Casks/pwe-mac-monitor.rb),发布在
 
 ### 升级
 
+从 1.9 起 App 可以自己更新。右键点羽翼，选**检查更新…**，或者打开**自动更新**：它每天向
+pwestudio.site 取一次更新清单，有新版本就自动下载，在你退出 App 时安装。这个开关默认是关的，
+关着的时候 App 不发任何请求。一次检查只发一个请求，User-Agent 里是 App 的名字和版本号 ——
+没有 macOS 版本，没有硬件信息，没有能认出这台 Mac 的东西。只有带 PWE 更新签名和我们
+Developer ID 的版本才会被安装。
+
+如果你是用 Homebrew 装的，可以让 App 自己更新，也可以继续用 Homebrew —— cask 标了
+`auto_updates`，所以普通的 `brew upgrade` 会把它留给 App 自己：
+
 ```bash
-brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor
 ```
 
 如果 Homebrew 说*已经是最新版本*但菜单栏里还是旧的,是你本地的 tap 副本过期了 ——
 Homebrew 不会在每条命令时都重新拉取第三方 tap:
 
 ```bash
-brew update && brew upgrade --cask kenshinice-ai/tap/pwe-mac-monitor
+brew update && brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor
 ```
 
 Cask 会在替换前先退出正在运行的 App,菜单栏应用需要这一步:否则包体会在进程运行时被换掉,

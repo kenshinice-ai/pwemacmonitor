@@ -8,6 +8,13 @@
 # Requires only the Xcode Command Line Tools (`xcode-select --install`). No Xcode project, no
 # SwiftPM, no Homebrew, no Rust.
 #
+# Updates (Sparkle):
+#   The app updates itself with Sparkle when this script can find it: SPARKLE_DIR set to a folder
+#   holding Sparkle.framework, or ../sparkle-deps.sh beside this checkout (it is, in PWE's own
+#   tree; it prints such a folder, pinned by version and SHA-256). Without either — a lone clone,
+#   CI — the app is built with no updater and no update items in its menu, and everything else is
+#   the same. Tools/release.sh refuses to ship that build.
+#
 # Signing:
 #   By default the app is ad-hoc signed, which is enough to run but leaves Gatekeeper warning the
 #   people you send it to. Set SIGN_IDENTITY to a "Developer ID Application" certificate to sign
@@ -45,12 +52,25 @@ SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/de
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 [[ "$SIGN_IDENTITY" == "-" ]] && SIGN_IDENTITY=""
 
+# Sparkle, when it can be had. `canImport(Sparkle)` in Updater.swift follows from the -F below, so
+# there is no separate switch to forget.
+SPARKLE_DIR="${SPARKLE_DIR:-}"
+if [[ -z "$SPARKLE_DIR" && -f ../sparkle-deps.sh ]]; then
+  SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle (../sparkle-deps.sh)"; exit 1; }
+fi
+SPARKLE_FLAGS=()
+if [[ -n "$SPARKLE_DIR" ]]; then
+  [[ -d "$SPARKLE_DIR/Sparkle.framework" ]] || { echo "✗ no Sparkle.framework in $SPARKLE_DIR"; exit 1; }
+  SPARKLE_FLAGS=(-F "$SPARKLE_DIR" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+fi
+
 rm -rf "$APP"; mkdir -p "$MACOS" "$RES" build
 
-echo "▸ compiling $APP_NAME $VERSION (arm64, -O)"
+echo "▸ compiling $APP_NAME $VERSION (arm64, -O${SPARKLE_DIR:+, with Sparkle})"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.0 \
   Sources/Core/*.swift Sources/App/*.swift \
   -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement \
+  "${SPARKLE_FLAGS[@]}" \
   -o "$MACOS/pwemon"
 
 echo "▸ icon"
@@ -85,16 +105,44 @@ ditto --norsrc --noextattr --noacl LICENSE "$RES/LICENSE"
 ditto --norsrc --noextattr --noacl licenses "$RES/licenses"
 echo -n "APPL????" > "$APP/Contents/PkgInfo"
 
+# Sparkle's framework, as Xcode would embed it: nothing is built against the shipped copy, so no
+# headers or module maps; and no XPC services, which are for sandboxed apps (this one is not).
+# Its licence travels with it.
+FW="$APP/Contents/Frameworks/Sparkle.framework"
+NESTED=()
+if [[ -n "$SPARKLE_DIR" ]]; then
+  echo "▸ Sparkle"
+  mkdir -p "$APP/Contents/Frameworks"
+  ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/Sparkle.framework" "$FW"
+  for PART in Headers Modules PrivateHeaders XPCServices; do
+    rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
+  done
+  ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/LICENSE" "$RES/licenses/Sparkle-MIT.txt"
+  # Signed inside out, in Sparkle's documented order, before the app that holds them.
+  NESTED=("$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW")
+fi
+
 xattr -cr "$APP"
 if [[ -n "$SIGN_IDENTITY" ]]; then
   echo "▸ signing as $SIGN_IDENTITY (hardened runtime)"
-  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  for PART in "${NESTED[@]}" "$APP"; do
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$PART"
+  done
 else
   echo "▸ ad-hoc signing — no Developer ID Application certificate found"
   echo "  Recipients will have to allow the app in System Settings ▸ Privacy & Security."
-  codesign --force --sign - "$APP" 2>&1 | grep -v "replacing existing" || true
+  for PART in "${NESTED[@]}" "$APP"; do
+    codesign --force --sign - "$PART" 2>&1 | grep -v "replacing existing" || true
+  done
 fi
 codesign --verify --deep --strict "$APP"
+if [[ -n "$SPARKLE_DIR" ]]; then
+  # The framework is found through the rpath, inside the bundle, and nowhere on this Mac.
+  otool -L "$MACOS/pwemon" | grep -q "@rpath/Sparkle.framework/Versions/B/Sparkle" \
+    || { echo "✗ pwemon does not link Sparkle through @rpath"; exit 1; }
+else
+  echo "! built without Sparkle — this copy has no updater (see the top of this script)"
+fi
 
 # Hand the finished bundle back to the project directory for convenience.
 rm -rf "build/$APP_NAME.app"
