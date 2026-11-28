@@ -341,8 +341,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             autoUpdates.target = self
             // What it does and what leaves the machine, said where the switch is.
             autoUpdates.toolTip = checksOnly
-                ? L("menu.updatesCheckOnlyTip", "Fetches the update list from pwestudio.site once a day and shows a new version in this menu. The request carries this app's name and version, nothing else.")
-                : L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request carries this app's name and version, nothing else. Only a version signed by PWE is installed.")
+                ? L("menu.updatesCheckOnlyTip", "Fetches the update list from pwestudio.site once a day and shows a new version in this menu. The request names this app and its version: no macOS version, no hardware, no identifier.")
+                : L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request names this app and its version: no macOS version, no hardware, no identifier. Only a version signed by PWE is installed.")
         }
         let source = menu.addItem(withTitle: L("menu.source", "Source Code on GitHub"), action: #selector(openRepository), keyEquivalent: "")
         source.target = self

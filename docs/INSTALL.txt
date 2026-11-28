@@ -21,8 +21,8 @@ If macOS ever does warn you about a copy of this app, that copy did not come fro
 UPDATING
 Right-click the wing and choose "Check for Updates…". Or turn on "Update Automatically":
 once a day the app fetches the update list from pwestudio.site, downloads a new version
-by itself and installs it when you quit. It is off until you turn it on. A check sends the
-app's name and version, nothing else.
+by itself and installs it when you quit. It is off until you turn it on. A check names the
+app and its version: no macOS version, no hardware, no identifier.
 To update by hand: quit the app from the menu bar, then drag the new version across.
 
 REQUIREMENTS
@@ -44,8 +44,8 @@ that do not exist on Intel hardware.
 
 更新
 右键点羽翼，选「检查更新…」。或者打开「自动更新」：App 每天向 pwestudio.site 取一次
-更新清单，有新版本就自动下载，在你退出时安装。这个开关默认是关的。一次检查只发 App 的
-名字和版本号，没有别的。
+更新清单，有新版本就自动下载，在你退出时安装。这个开关默认是关的。一次检查写明的只有
+App 的名字和版本号：没有 macOS 版本，没有硬件信息，没有任何标识。
 手动更新：先从菜单栏退出 App，再把新版本拖进去。
 
 系统要求

@@ -7,9 +7,11 @@ import Sparkle
 /// Where updates come from, and what the reminder before 1.9 left behind.
 ///
 /// From 1.9 the app updates itself with Sparkle (`07 TOOLS/AUTO-UPDATE.md`). A check is one
-/// request for `url`, a feed signed with PWE Tools' EdDSA key. **The request carries this app's
-/// name and version in its User-Agent and nothing else**: system profiling is off, and
-/// `pwemon --updatecheck` fails the release if either stops being true.
+/// request for `url`, a feed signed with PWE Tools' EdDSA key. **The request names this app and
+/// its version in its User-Agent, and says nothing about the Mac**: system profiling is off, and
+/// `pwemon --updatecheck` fails the release if either stops being true. Like any request the
+/// system's URL loader makes, it also carries `Accept-Language` (seen on a loopback server,
+/// 2026-11-28: `en-AU,en;q=0.9`), which is why the wording never says "nothing else".
 ///
 /// Until 1.8.1 the app had its own reminder (`UpdateCheck`: a POST to `/app/check` with product,
 /// version and macOS version). That endpoint stays on the site for copies not yet updated.
@@ -103,13 +105,23 @@ final class Updater: NSObject {
             log.error("did not start: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
             return
         }
-        // Someone who had "Check automatically" on agreed to checks, not to installs. Downloads
-        // go off before checks go on, so the first check cannot begin with them still on.
+        // Someone who had "Check automatically" on agreed to checks, not to installs.
         // Sparkle's own window offers "automatically download and install" when it shows a version.
+        //
+        // Checks first, then downloads. Sparkle 2.9.6 drops a change to downloads while checks
+        // are off: the other order left this reader on full automatic updates, and the test
+        // copy downloaded a version nobody had agreed to (2026-11-28). Turning checks on only
+        // schedules the first check, so downloads are off before it runs — and the line below
+        // refuses to carry on if they are not.
         if UpdateFeed.Legacy.takeConsent() == true {
-            updater.automaticallyDownloadsUpdates = false
             updater.automaticallyChecksForUpdates = true
-            log.info("moved the old switch over: checks on, downloads off")
+            updater.automaticallyDownloadsUpdates = false
+            if updater.automaticallyDownloadsUpdates {
+                updater.automaticallyChecksForUpdates = false
+                log.error("could not keep downloads off for a carried-over switch; checks left off")
+            } else {
+                log.info("moved the old switch over: checks on, downloads off")
+            }
         }
         log.info("started, checks=\(updater.automaticallyChecksForUpdates) downloads=\(updater.automaticallyDownloadsUpdates)")
         #endif
@@ -127,8 +139,9 @@ final class Updater: NSObject {
         set {
             #if canImport(Sparkle)
             // Turning it on is agreeing to the switch's own words: download and install.
-            if newValue { updater?.automaticallyDownloadsUpdates = true }
+            // In this order: Sparkle drops a change to downloads while checks are off (see start()).
             updater?.automaticallyChecksForUpdates = newValue
+            if newValue { updater?.automaticallyDownloadsUpdates = true }
             log.info("checks=\(newValue)")
             #endif
         }

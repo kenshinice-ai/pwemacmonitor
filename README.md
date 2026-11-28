@@ -167,9 +167,8 @@ The cask source lives in [`Casks/pwe-mac-monitor.rb`](Casks/pwe-mac-monitor.rb) 
 From 1.9 the app can update itself. Right-click the wing and choose **Check for Updates…**, or
 turn on **Update Automatically**: once a day it fetches the update list from pwestudio.site, a new
 version downloads by itself, and it installs when you quit the app. It is off until you turn it
-on, and until then the app makes no request at all. A check sends one request whose User-Agent
-carries the app's name and version — no macOS version, no hardware, nothing that identifies the
-Mac. A version installs only if it carries PWE's update signature and our Developer ID.
+on, and until then the app makes no request at all. A check is one request, and what it says
+about itself is the app's name and version — no macOS version, no hardware, no identifier. A version installs only if it carries PWE's update signature and our Developer ID.
 
 If you installed with Homebrew, either let the app update itself or use Homebrew — the cask is
 marked `auto_updates`, so a plain `brew upgrade` leaves the app to itself:
@@ -251,7 +250,7 @@ Before it builds anything to ship it runs three checks, and stops on the first t
 
 | Check | What it proves |
 |---|---|
-| `pwemon --updatecheck` | Update checks are off until turned on; a check sends the app's name and version in its User-Agent and nothing else; the feed and the key are the ones installed copies trust; the build has Sparkle in it. |
+| `pwemon --updatecheck` | Update checks are off until turned on; a check names the app and its version in its User-Agent, with no macOS version, hardware or identifier; the feed and the key are the ones installed copies trust; the build has Sparkle in it. |
 | `pwemon --portcheck` | Two hundred samples do not cost a Mach port. [Why that one exists](docs/sampling.md). |
 | `Tools/thresholds` | Every band in the interface, across every reachable reading. |
 

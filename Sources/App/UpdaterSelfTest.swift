@@ -6,8 +6,8 @@ import Foundation
 /// `--wing-states` and `--bench-icon` do, and `Tools/release.sh` runs it before it builds to ship.
 ///
 /// The invariants worth gating are promises printed in the app and on the download page:
-/// **checks are off until turned on, and a check sends this app's name and version and nothing
-/// else.** Both live in configuration (Info.plist keys, Sparkle's User-Agent), where a careless
+/// **checks are off until turned on, and a check names this app and its version and nothing
+/// about the Mac.** Both live in configuration (Info.plist keys, Sparkle's User-Agent), where a careless
 /// edit breaks them without any code changing — so this reads the built bundle, not the source.
 enum UpdaterSelfTest {
 

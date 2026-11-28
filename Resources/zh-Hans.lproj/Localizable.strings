@@ -86,9 +86,9 @@
 "menu.updateReady" = "安装 %@ 版…";
 "menu.updates" = "检查更新…";
 "menu.updatesAuto" = "自动更新";
-"menu.updatesAutoTip" = "打开后，每天向 pwestudio.site 取一次更新清单。有新版本就自动下载，在你退出 PWE Monitor 时安装。请求里只有这个 App 的名字和版本号，没有别的。只安装带 PWE 签名的版本。";
+"menu.updatesAutoTip" = "打开后，每天向 pwestudio.site 取一次更新清单。有新版本就自动下载，在你退出 PWE Monitor 时安装。请求里写明的只有这个 App 的名字和版本号：没有 macOS 版本，没有硬件信息，没有任何标识。只安装带 PWE 签名的版本。";
 "menu.updatesCheckOnly" = "自动检查";
-"menu.updatesCheckOnlyTip" = "每天向 pwestudio.site 取一次更新清单，有新版本就显示在这个菜单里。请求里只有这个 App 的名字和版本号，没有别的。";
+"menu.updatesCheckOnlyTip" = "每天向 pwestudio.site 取一次更新清单，有新版本就显示在这个菜单里。请求里写明的只有这个 App 的名字和版本号：没有 macOS 版本，没有硬件信息，没有任何标识。";
 "menu.version" = "版本 %@";
 "menubar.compact" = "功耗 + 温度";
 "menubar.full" = "CPU + 功耗 + 温度";

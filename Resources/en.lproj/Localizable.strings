@@ -81,9 +81,9 @@
 "menu.updateReady" = "Install Version %@…";
 "menu.updates" = "Check for Updates…";
 "menu.updatesAuto" = "Update Automatically";
-"menu.updatesAutoTip" = "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request carries this app's name and version, nothing else. Only a version signed by PWE is installed.";
+"menu.updatesAutoTip" = "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request names this app and its version: no macOS version, no hardware, no identifier. Only a version signed by PWE is installed.";
 "menu.updatesCheckOnly" = "Check Automatically";
-"menu.updatesCheckOnlyTip" = "Fetches the update list from pwestudio.site once a day and shows a new version in this menu. The request carries this app's name and version, nothing else.";
+"menu.updatesCheckOnlyTip" = "Fetches the update list from pwestudio.site once a day and shows a new version in this menu. The request names this app and its version: no macOS version, no hardware, no identifier.";
 "menu.version" = "Version %@";
 "menubar.compact" = "Power + temperature";
 "menubar.full" = "CPU + power + temperature";

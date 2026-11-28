@@ -143,8 +143,8 @@ Cask 源在 [`Casks/pwe-mac-monitor.rb`](Casks/pwe-mac-monitor.rb),发布在
 
 从 1.9 起 App 可以自己更新。右键点羽翼，选**检查更新…**，或者打开**自动更新**：它每天向
 pwestudio.site 取一次更新清单，有新版本就自动下载，在你退出 App 时安装。这个开关默认是关的，
-关着的时候 App 不发任何请求。一次检查只发一个请求，User-Agent 里是 App 的名字和版本号 ——
-没有 macOS 版本，没有硬件信息，没有能认出这台 Mac 的东西。只有带 PWE 更新签名和我们
+关着的时候 App 不发任何请求。一次检查只发一个请求，它写明的只有 App 的名字和版本号 ——
+没有 macOS 版本，没有硬件信息，没有任何标识。只有带 PWE 更新签名和我们
 Developer ID 的版本才会被安装。
 
 如果你是用 Homebrew 装的，可以让 App 自己更新，也可以继续用 Homebrew —— cask 标了
