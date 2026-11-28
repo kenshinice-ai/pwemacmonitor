@@ -4,22 +4,21 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：工具站部署 `updates/macmonitor.xml`，让 1.9.0 进更新清单 · 负责：「PWE Tools AI 设计」会话 · 卡在：Lee 在工具站会话里说「部署」 · 自 2026-11-28
+- **[阶段] 维护** — 下一步：Lee 点一次 Sparkle 的窗口（`Tools/update-test.sh`） · 负责：Lee · 卡在：没有 · 自 2026-11-28
 
 ## 等 Lee
 
-- **[决定] 在「PWE Tools AI 设计」会话里说「部署」** — 推荐现在说：1.9.0 的值已交给那个会话 · 不定：产品页和 `/app/check` 还报 1.8.1，装着旧版的人不知道有 1.9.0，更新清单也不存在 · 自 2026-11-28
 - **[动手] 点一次 Sparkle 的窗口** — 运行 `Tools/update-test.sh`，照它印出的三步点（约 3 分钟）· 不做：「检查更新… → Install Update → 重启」这条路和提示框打开时羽翼是否还在动，没有人看过 · 自 2026-11-28
 
-## 自动更新（1.9.0，2026-11-28 发布；更新清单未上线）
+## 自动更新（1.9.0，2026-11-28 发布并上线）
 
 Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`，Monitor 遇到的问题记在它的 §2.1。
 
 1.9.0 的进度（2026-11-28）：
 
 - 已做：合并、`Tools/update-test.sh --auto --notarize` 通过、`Tools/release.sh 1.9.0`、发布后回下核对、把值交给工具站会话。
-- 没做：工具站部署。负责人「PWE Tools AI 设计」会话，等 Lee 说「部署」。
-- 部署后由 PWE Monitor 会话核对：`curl -s https://pwestudio.site/updates/macmonitor.xml` 里有 `<sparkle:version>22</sparkle:version>`。
+- 已做：工具站部署（Lee 2026-11-28 在「PWE Tools AI 设计」会话里说「部署 推送」；Cloudflare Pages 部署 `b7457b6e`，站点仓库 `db848ad`）。
+- 已核对（PWE Monitor 会话，2026-11-28，见下面「线上实测」）。
 
 以后每次发版照这个顺序做，负责人 PWE Monitor 会话：
 
@@ -40,7 +39,13 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 请求：取清单和下载各一个 GET，`User-Agent: PWE Monitor/1.8.1 Sparkle/2.9.6`，另有 `Accept-Language`。没签名的清单被拒。
 - 旧开关：以前开着「自动检查」的人，升级后只检查、不自动下载，菜单项仍叫「自动检查」。关掉再打开，才是「自动更新」。
 - 未核实：Sparkle 的窗口（「检查更新…」那条路）。原因：脚本点不到菜单栏图标的右键菜单。见上面「等 Lee」。
-- 未核实：真实地址 `https://pwestudio.site/updates/macmonitor.xml`。原因：它还不存在，工具站发版时才生成。
+- 线上实测（2026-11-28，部署之后）：
+  - 清单 `https://pwestudio.site/updates/macmonitor.xml` 返回 200，写着 build 22、1.9.0。`sign_update --account pwe-tools --verify` 通过。
+  - 站点上的 DMG 是 1,912,660 字节，校验和 `3eef4045…f6022551`，和 GitHub release 的一致，更新签名核对通过。
+  - `/app/check` 对 1.8.1 的 `macmonitor` 回答 1.9.0。
+  - 一个测试副本（1.8.98 build 21，带 Sparkle，没有设 `PWE_UPDATE_FEED`）在线上清单找到 1.9.0，退出时装好。
+    装好的副本：`spctl` 输出 `source=Notarized Developer ID`，票据在，CDHash `2ca03402…` 和发布的 DMG 里的 App 相同。
+  - 装着 1.8.1 及更早的人要手动下载一次（或 `brew upgrade --cask`）：那些版本没有 Sparkle，只会提醒。
 - Homebrew：tap 里的 cask 已是 1.9.0，带 `auto_updates true`（2026-11-28 读 tap 确认）。
 - 产品页的隐私说明由工具站会话改，要和这个版本同一次上线。要点已发给那个会话（2026-11-28）。
 
