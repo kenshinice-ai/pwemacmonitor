@@ -4,27 +4,31 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：发第一个带 Sparkle 的版本 · 负责：PWE Monitor 会话 · 卡在：Lee 说发版 · 自 2026-11-28
+- **[阶段] 维护** — 下一步：工具站部署 `updates/macmonitor.xml`，让 1.9.0 进更新清单 · 负责：「PWE Tools AI 设计」会话 · 卡在：Lee 在工具站会话里说「部署」 · 自 2026-11-28
 
 ## 等 Lee
 
-- **[决定] 发第一个带 Sparkle 自动更新的版本，并定版本号** — 推荐 1.9.0（源码和 README 里写的是「1.9」，用别的号要改这几处）；在 PWE Monitor 会话里说「发版 1.9.0」· 不定：分支 `claude/blissful-carson-a74d75` 留在本地，装着 1.8.1 的人收不到自动更新 · 自 2026-11-28
-- **[动手] 点一次 Sparkle 的窗口** — 运行 `Tools/update-test.sh`，照它印出的三步点（约 3 分钟）；推荐在发版前做 · 不做：「检查更新… → Install Update → 重启」这条路和提示框打开时羽翼是否还在动，没有人看过 · 自 2026-11-28
+- **[决定] 在「PWE Tools AI 设计」会话里说「部署」** — 推荐现在说：1.9.0 的值已交给那个会话 · 不定：产品页和 `/app/check` 还报 1.8.1，装着旧版的人不知道有 1.9.0，更新清单也不存在 · 自 2026-11-28
+- **[动手] 点一次 Sparkle 的窗口** — 运行 `Tools/update-test.sh`，照它印出的三步点（约 3 分钟）· 不做：「检查更新… → Install Update → 重启」这条路和提示框打开时羽翼是否还在动，没有人看过 · 自 2026-11-28
 
-## 自动更新（2026-11-28 做完，本地已提交，未推送，未发版）
+## 自动更新（1.9.0，2026-11-28 发布；更新清单未上线）
 
 Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`，Monitor 遇到的问题记在它的 §2.1。
 
-发版时照这个顺序做，负责人 PWE Monitor 会话：
+1.9.0 的进度（2026-11-28）：
 
-1. 把分支 `claude/blissful-carson-a74d75` 合进 `main`。期望：`git log main --oneline -1` 是这条分支的最后一个提交。
-2. 确认 `../check-shared-sources.py` 里没有 PWE Monitor 这一行。期望：`grep -c '"PWE Monitor"' ../check-shared-sources.py` 输出 0。
-3. 运行 `Tools/update-test.sh --auto --notarize`。期望：最后一行是 `✓ update test passed`，上面有 `source=Notarized Developer ID`。
-4. 运行 `Tools/release.sh <版本>`。期望：预检印出 `✓ update-signing key matches SUPublicEDKey`，之后印出 `✓ signed for Sparkle`。
-5. 把 `build/PWE-MAC-MONITOR-<版本>.sparkle.txt` 的四行交给「PWE Tools AI 设计」会话。期望：对方回复 `_release.js` 的 `macmonitor` 条目已有 `build`、`edSignature`、`length`。
-6. 请 Lee 在工具站会话里说「部署」。期望：`curl -s https://pwestudio.site/updates/macmonitor.xml` 里有新的版本号。
+- 已做：合并、`Tools/update-test.sh --auto --notarize` 通过、`Tools/release.sh 1.9.0`、发布后回下核对、把值交给工具站会话。
+- 没做：工具站部署。负责人「PWE Tools AI 设计」会话，等 Lee 说「部署」。
+- 部署后由 PWE Monitor 会话核对：`curl -s https://pwestudio.site/updates/macmonitor.xml` 里有 `<sparkle:version>22</sparkle:version>`。
 
-> ⚠️ 第 4 步发布之后，不要改动或重新生成那个 DMG。
+以后每次发版照这个顺序做，负责人 PWE Monitor 会话：
+
+1. 运行 `Tools/update-test.sh --auto --notarize`（只在改过更新相关的代码时）。期望：最后一行是 `✓ update test passed`，上面有 `source=Notarized Developer ID`。
+2. 运行 `Tools/release.sh <版本>`。期望：预检印出 `✓ update-signing key matches SUPublicEDKey`，之后印出 `✓ signed for Sparkle`。
+3. 把 `build/PWE-MAC-MONITOR-<版本>.sparkle.txt` 的四行交给「PWE Tools AI 设计」会话。期望：对方回复 `_release.js` 的 `macmonitor` 条目已有 `build`、`edSignature`、`length`。
+4. 请 Lee 在工具站会话里说「部署」。期望：`curl -s https://pwestudio.site/updates/macmonitor.xml` 里有新的 build 号。
+
+> ⚠️ 第 2 步发布之后，不要改动或重新生成那个 DMG。
 > 改了，装着旧版的人会下载到一个签名对不上的文件，Sparkle 拒绝安装。
 > 原因：更新签名是对 DMG 的每个字节算的，工具站部署时还会再核对一次。
 
@@ -37,7 +41,7 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 旧开关：以前开着「自动检查」的人，升级后只检查、不自动下载，菜单项仍叫「自动检查」。关掉再打开，才是「自动更新」。
 - 未核实：Sparkle 的窗口（「检查更新…」那条路）。原因：脚本点不到菜单栏图标的右键菜单。见上面「等 Lee」。
 - 未核实：真实地址 `https://pwestudio.site/updates/macmonitor.xml`。原因：它还不存在，工具站发版时才生成。
-- Homebrew：`Casks/pwe-mac-monitor.rb` 已加 `auto_updates true`，只在本仓库里，随第 4 步推到 tap。
+- Homebrew：tap 里的 cask 已是 1.9.0，带 `auto_updates true`（2026-11-28 读 tap 确认）。
 - 产品页的隐私说明由工具站会话改，要和这个版本同一次上线。要点已发给那个会话（2026-11-28）。
 
 ## 排着要做的
@@ -85,6 +89,7 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 1.6.0（2026-10-10）：结论在 95 °C 附近来回跳的问题已加迟滞，回落到 92 °C 才放开；产品页「负载上来，外侧的羽毛先转琥珀」已改成按热量说。记录在 `docs/thermal-verdict.md`。
 - 1.6.0 修掉的端口泄漏、三处读数不准和实测占用，记录在 `docs/sampling.md`。发版脚本会先跑 `pwemon --portcheck`。
 - 1.6.0 于 2026-10-10 发布：GitHub release、cask、pwestudio.site 的安装包与更新端点都是 1.6.0，发布后的安装包回下核对过校验和与 Gatekeeper 结论。
+- 1.9.0 于 2026-11-28 发布（build 22）：第一个带 Sparkle 自动更新的版本。GitHub release 和 cask 是 1.9.0，回下核对过校验和（`3eef4045…f6022551`）、Gatekeeper 结论（`source=Notarized Developer ID`）和更新签名（`sign_update --verify` 通过）；成品检查通过，4 个 Mach-O。站点安装包、`/app/check` 和更新清单还是 1.8.1 或不存在，等工具站部署。
 - 1.8.1 于 2026-11-11 发布：iMac（有内建屏、没有电池）的功耗上限按 78 W 判，空闲不再误报「Power warm」；ANE 一次采样缺读数时沿用上一次的，最多 15 秒。依据在 `docs/thermal-verdict.md`「The iMac is its own row」和 `docs/power-rails.md` 最后一节。GitHub release、cask、站点安装包与更新端点都是 1.8.1，回下核对过校验和（`ba51aa21…3bc0fb553`）与 Gatekeeper 结论；成品检查通过。内建屏检测与面板都已在 Lee 的 M3 iMac 上核实（2026-11-11，32 W 不再判琥珀）：`pwemon --channels` 打印 `Power class   iMac, 78 W — battery no, built-in screen yes`。
 - 1.8.0 于 2026-10-29 发布：支持 M6 的三档核心，频率表也会去 `pmgr-child` 找（方案 38，照 macmon 的推断写，未在 M6 实机上验证）。第一个走完新发版流程的 Monitor 版本：app 本身带票据，成品检查摘要在 release 说明里。GitHub release、cask、站点安装包与更新端点都是 1.8.0，回下核对过校验和（`9d743a1d…d021c686`）与 Gatekeeper 结论；装上的副本 `stapler validate` 通过。
 - 发版流程 2026-10-18 起：`build.sh --dmg` 先公证、装订 app 本身，再做 DMG；`Tools/release.sh` 在打 tag 前要求 DMG 里的 app 带票据、`../ship-check.sh` 通过，并把检查摘要放进 release 说明。用 1.7.6 的代码实跑过一遍（未发布）。之前装上的副本没有票据，下次发版后才有。
