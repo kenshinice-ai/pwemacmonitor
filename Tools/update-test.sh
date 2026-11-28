@@ -49,8 +49,11 @@ build() { "$@" >"$STAGE/build.log" 2>&1 || { tail -30 "$STAGE/build.log"; echo "
 cleanup() {
   local rc=$?
   [[ -z "$RUN" ]] || kill "$RUN" 2>/dev/null || true
-  # A copy Sparkle relaunched has another PID; find it by where it runs from.
-  pkill -f "$STAGE/PWE Monitor.app/Contents/MacOS/pwemon" 2>/dev/null || true
+  # A copy Sparkle relaunched has another PID; find it by where it runs from. By the folder's
+  # name, not its path: $TMPDIR ends in a slash and sits under /var, and the relaunched copy
+  # reports /private/var with one slash, so the full path never matched (2026-11-28: one copy
+  # was left running after a hand test).
+  pkill -f "/${STAGE:t}/PWE Monitor.app/Contents/MacOS/pwemon" 2>/dev/null || true
   [[ -z "$SERVER" ]] || kill "$SERVER" 2>/dev/null || true
   if [[ -f "$STAGE/prefs.plist" ]]; then
     # `defaults import` only adds and replaces; a key the test created has to be deleted by name.
@@ -59,6 +62,10 @@ cleanup() {
       /usr/libexec/PlistBuddy -c "Print :$KEY" "$STAGE/prefs.plist" >/dev/null 2>&1 || defaults delete $ID $KEY 2>/dev/null || true
     done
     echo "▸ preferences put back as they were"
+  fi
+  if pgrep -f "/${STAGE:t}/PWE Monitor.app/Contents/MacOS/pwemon" >/dev/null; then
+    echo "✗ a test copy is still running: pgrep -lf ${STAGE:t}"
+    [[ $rc -ne 0 ]] || rc=1
   fi
   rm -rf "$STAGE" "build/PWE-MAC-MONITOR-$NEW_VERSION.dmg"
   exit $rc
