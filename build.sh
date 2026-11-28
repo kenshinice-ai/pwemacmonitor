@@ -44,6 +44,10 @@ WORK="${TMPDIR:-/tmp}/pwe-mac-monitor-build"
 APP="$WORK/$APP_NAME.app"
 MACOS="$APP/Contents/MacOS"; RES="$APP/Contents/Resources"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
+# A test build may carry another version without touching the tracked Info.plist: the update test
+# needs an "old" and a "new" copy of the same source (Tools/update-test.sh). Both or neither.
+TEST_VERSION="${PWEMON_TEST_VERSION:-}"; TEST_BUILD="${PWEMON_TEST_BUILD:-}"
+[[ -z "$TEST_VERSION" ]] || VERSION="$TEST_VERSION"
 # Use a Developer ID Application certificate automatically when one is installed. Without it the
 # build falls back to an ad-hoc signature, which runs but makes Gatekeeper warn whoever you send it
 # to. Set SIGN_IDENTITY to override the choice, or to "-" to force ad-hoc.
@@ -100,6 +104,10 @@ for lproj in Resources/*.lproj; do
   ditto --norsrc --noextattr --noacl "$lproj" "$RES/$(basename "$lproj")"
 done
 ditto --norsrc --noextattr --noacl Resources/Info.plist "$APP/Contents/Info.plist"
+if [[ -n "$TEST_VERSION" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $TEST_VERSION" \
+    -c "Set :CFBundleVersion ${TEST_BUILD:?PWEMON_TEST_BUILD goes with PWEMON_TEST_VERSION}" "$APP/Contents/Info.plist"
+fi
 ditto --norsrc --noextattr --noacl THIRD-PARTY-NOTICES.md "$RES/THIRD-PARTY-NOTICES.md"
 ditto --norsrc --noextattr --noacl LICENSE "$RES/LICENSE"
 ditto --norsrc --noextattr --noacl licenses "$RES/licenses"

@@ -2,9 +2,43 @@
 
 这份文件只放在等人的事和排着要做的事。项目怎么工作，看 `README.md` 和 `docs/`；发版用 `pwe-release` skill。
 
+## 阶段
+
+- **[阶段] 维护** — 下一步：发第一个带 Sparkle 的版本 · 负责：PWE Monitor 会话 · 卡在：Lee 说发版 · 自 2026-11-28
+
 ## 等 Lee
 
-没有。
+- **[决定] 发第一个带 Sparkle 自动更新的版本，并定版本号** — 推荐 1.9.0（源码和 README 里写的是「1.9」，用别的号要改这几处）；在 PWE Monitor 会话里说「发版 1.9.0」· 不定：分支 `claude/blissful-carson-a74d75` 留在本地，装着 1.8.1 的人收不到自动更新 · 自 2026-11-28
+- **[动手] 点一次 Sparkle 的窗口** — 运行 `Tools/update-test.sh`，照它印出的三步点（约 3 分钟）；推荐在发版前做 · 不做：「检查更新… → Install Update → 重启」这条路和提示框打开时羽翼是否还在动，没有人看过 · 自 2026-11-28
+
+## 自动更新（2026-11-28 做完，本地已提交，未推送，未发版）
+
+Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`，Monitor 遇到的问题记在它的 §2.1。
+
+发版时照这个顺序做，负责人 PWE Monitor 会话：
+
+1. 把分支 `claude/blissful-carson-a74d75` 合进 `main`。期望：`git log main --oneline -1` 是这条分支的最后一个提交。
+2. 确认 `../check-shared-sources.py` 里没有 PWE Monitor 这一行。期望：`grep -c '"PWE Monitor"' ../check-shared-sources.py` 输出 0。
+3. 运行 `Tools/update-test.sh --auto --notarize`。期望：最后一行是 `✓ update test passed`，上面有 `source=Notarized Developer ID`。
+4. 运行 `Tools/release.sh <版本>`。期望：预检印出 `✓ update-signing key matches SUPublicEDKey`，之后印出 `✓ signed for Sparkle`。
+5. 把 `build/PWE-MAC-MONITOR-<版本>.sparkle.txt` 的四行交给「PWE Tools AI 设计」会话。期望：对方回复 `_release.js` 的 `macmonitor` 条目已有 `build`、`edSignature`、`length`。
+6. 请 Lee 在工具站会话里说「部署」。期望：`curl -s https://pwestudio.site/updates/macmonitor.xml` 里有新的版本号。
+
+> ⚠️ 第 4 步发布之后，不要改动或重新生成那个 DMG。
+> 改了，装着旧版的人会下载到一个签名对不上的文件，Sparkle 拒绝安装。
+> 原因：更新签名是对 DMG 的每个字节算的，工具站部署时还会再核对一次。
+
+事实（2026-11-28 本机实测，测试版 1.8.99 build 22，已公证）：
+
+- 构建：`build.sh` 找到 Sparkle 就链接并放进 `Contents/Frameworks/`；找不到就构建一个没有更新器的 App（CI、单独克隆）。`Tools/release.sh` 不放行后一种。
+- 签名和公证：Sparkle 的 `Autoupdate`、`Updater.app`、framework 先签，再签 App。Apple 接受了 App 和 DMG；`ship-check` 通过，4 个 Mach-O。
+- 更新：1.8.1 的测试副本在 127.0.0.1 的已签名清单上找到新版，退出时装好。`spctl -a -vv` 输出 `accepted`、`source=Notarized Developer ID`。
+- 请求：取清单和下载各一个 GET，`User-Agent: PWE Monitor/1.8.1 Sparkle/2.9.6`，另有 `Accept-Language`。没签名的清单被拒。
+- 旧开关：以前开着「自动检查」的人，升级后只检查、不自动下载，菜单项仍叫「自动检查」。关掉再打开，才是「自动更新」。
+- 未核实：Sparkle 的窗口（「检查更新…」那条路）。原因：脚本点不到菜单栏图标的右键菜单。见上面「等 Lee」。
+- 未核实：真实地址 `https://pwestudio.site/updates/macmonitor.xml`。原因：它还不存在，工具站发版时才生成。
+- Homebrew：`Casks/pwe-mac-monitor.rb` 已加 `auto_updates true`，只在本仓库里，随第 4 步推到 tap。
+- 产品页的隐私说明由工具站会话改，要和这个版本同一次上线。要点已发给那个会话（2026-11-28）。
 
 ## 排着要做的
 

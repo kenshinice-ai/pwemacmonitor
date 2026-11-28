@@ -246,6 +246,10 @@ key are all present, rather than discovering that halfway through. Installed cop
 release only once the update feed on pwestudio.site carries it; the script prints what the feed
 needs and where it saved it.
 
+Before a release that changes anything about updating, run `Tools/update-test.sh`: an old copy
+finds a new one on a signed feed served from 127.0.0.1 and installs it. `--auto` needs no clicks;
+without it you click through Sparkle's own window, which nothing else here can verify.
+
 Before it builds anything to ship it runs three checks, and stops on the first that fails:
 
 | Check | What it proves |
