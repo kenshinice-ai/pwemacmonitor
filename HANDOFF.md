@@ -88,6 +88,8 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 
 ## 已定
 
+- 不支持 Intel Mac（Lee 2026-12-09）。理由：Apple 芯片独有的读数（频率、核心分档、三条电源轨、ANE）在 Intel 上都没有；Intel 平台在退场；没有测试机。README 的「Intel is not supported and will not be」照旧。
+
 - 支持与致谢跟 PWE Lumen Bar 的决定一致（Lee 2026-10-14，见 Lumen Bar `HANDOVER.md` §六）：所有免费 PWE 工具共用 `pwestudio.site/support`；app 里只有菜单一个入口，不弹窗、不计天数、不锁功能；`FUNDING.yml` 指向同一页。GitHub Sponsors 整个 PWE 共用一个，开通后加到支持页，由 Lumen Bar 的「等 Lee」跟踪，这里不重复。
 
 - `--panel-window` 留在源码里（Lee 2026-10-10）。它把面板放进一个不抢焦点、不会自己关的窗口，录片用；app 里没有入口。
