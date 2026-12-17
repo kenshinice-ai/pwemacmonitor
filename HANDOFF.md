@@ -4,11 +4,11 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：发 1.9.1 · 负责：PWE Monitor 会话 · 卡在：Lee 的「发」 · 自 2026-12-17
+- **[阶段] 维护** — 下一步：工具站部署 1.9.1，然后回下核对线上清单 · 负责：「PWE Tools AI 工具站总台」会话部署，PWE Monitor 会话核对 · 卡在：Lee 在工具站会话说「部署」 · 自 2026-12-17
 
 ## 等 Lee
 
-- **[决定] 发 1.9.1 吗** — 推荐发：外部审查的四条修复、`pwemon --report`、热芯片的悬停说明，本机都验过 · 不发则安装覆盖和磁盘读数两个问题留在线上 · 自 2026-12-17
+- **[决定] 在「PWE Tools AI 工具站总台」会话说「部署」** — 推荐部署：四行更新签名和说明已交给那个会话 · 不部署则装着 1.9.0 的副本收不到 1.9.1 · 自 2026-12-17
 
 ## 自动更新（1.9.0，2026-11-28 发布并上线）
 
@@ -103,6 +103,7 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 1.6.0（2026-10-10）：结论在 95 °C 附近来回跳的问题已加迟滞，回落到 92 °C 才放开；产品页「负载上来，外侧的羽毛先转琥珀」已改成按热量说。记录在 `docs/thermal-verdict.md`。
 - 1.6.0 修掉的端口泄漏、三处读数不准和实测占用，记录在 `docs/sampling.md`。发版脚本会先跑 `pwemon --portcheck`。
 - 1.6.0 于 2026-10-10 发布：GitHub release、cask、pwestudio.site 的安装包与更新端点都是 1.6.0，发布后的安装包回下核对过校验和与 Gatekeeper 结论。
+- 1.9.1 于 2026-12-17 发布（build 23）：`pwemon --report`；CPU / GPU 偏热而系统没降速时，结论行的悬停说明会讲；外部审查（Astra 2026-12-16，报告在 `PWE-Desk/docs/astra/reports/pwemacmonitor.md`）的四条都修了——替换安装先复制好新副本再动旧的、读不到磁盘容量时显示「—」、磁盘速率按每个驱动器算、发版脚本要求在 main 上且不落后于 origin。GitHub release 和 cask 是 1.9.1，回下核对过校验和（`34b1c5d8…dd01adac`）与 Gatekeeper 结论；成品检查通过，4 个 Mach-O。「新副本打不开」那条路径没测（要弄坏真安装）。站点安装包和更新清单还是 1.9.0，等工具站部署。
 - 1.9.0 于 2026-11-28 发布（build 22）：第一个带 Sparkle 自动更新的版本。GitHub release 和 cask 是 1.9.0，回下核对过校验和（`3eef4045…f6022551`）、Gatekeeper 结论（`source=Notarized Developer ID`）和更新签名（`sign_update --verify` 通过）；成品检查通过，4 个 Mach-O。站点安装包、`/app/check` 和更新清单还是 1.8.1 或不存在，等工具站部署。
 - 1.8.1 于 2026-11-11 发布：iMac（有内建屏、没有电池）的功耗上限按 78 W 判，空闲不再误报「Power warm」；ANE 一次采样缺读数时沿用上一次的，最多 15 秒。依据在 `docs/thermal-verdict.md`「The iMac is its own row」和 `docs/power-rails.md` 最后一节。GitHub release、cask、站点安装包与更新端点都是 1.8.1，回下核对过校验和（`ba51aa21…3bc0fb553`）与 Gatekeeper 结论；成品检查通过。内建屏检测与面板都已在 Lee 的 M3 iMac 上核实（2026-11-11，32 W 不再判琥珀）：`pwemon --channels` 打印 `Power class   iMac, 78 W — battery no, built-in screen yes`。
 - 1.8.0 于 2026-10-29 发布：支持 M6 的三档核心，频率表也会去 `pmgr-child` 找（方案 38，照 macmon 的推断写，未在 M6 实机上验证）。第一个走完新发版流程的 Monitor 版本：app 本身带票据，成品检查摘要在 release 说明里。GitHub release、cask、站点安装包与更新端点都是 1.8.0，回下核对过校验和（`9d743a1d…d021c686`）与 Gatekeeper 结论；装上的副本 `stapler validate` 通过。
@@ -118,12 +119,3 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 1.7.0（2026-10-12）把 32 号和 33 号方案合在一起做了（Lee：1.7 和 1.8 一起做）。内存只认系统的三态，已用比例不再触发任何颜色（Lee 定）；CPU 功耗保留直方图，GPU 保留 Energy Model，CLPC 只用来恢复 ANE，并带证人——依据是当晚和 `powermetrics` 的两次对照，记录在 `docs/power-rails.md` 和 `docs/thermal-verdict.md`。
 - 每次 macOS 更新后照 `docs/power-rails.md` 的「After a macOS update」三步核对 CLPC 的表。不核对也不会出错：证人会让 ANE 自己消失，回到 1.6.0 的样子。
 - Swap 换出速率没有在真实内存压力下验证过（换入验证了，峰值 166 MB/s）。两者是同一对计数器、同一种算法。
-
-## 外部审查 2026-12-16（Astra）：四条都属实，已在 1.9.1 修好，未发布
-
-报告全文：`/Users/llmacbookpro/Library/Mobile Documents/com~apple~CloudDocs/PWE-Desk/docs/astra/reports/pwemacmonitor.md`。发布后删掉这一节。
-
-- 替换安装：新副本先在「应用程序」里以隐藏名复制好，旧副本才进废纸篓；最后一步失败就把旧的放回。新副本打开了，当前这份才退出。同名但标识不同的 app 不动。`Install.place` 在临时目录里测过四种情形；「新副本打不开」那条没法在不弄坏真安装的情况下测。
-- 容量读数：读不到总量时按未知处理（面板和 `--probe` 显示「—」），可用量不超过总量，不再做会溢出的减法。
-- 磁盘速率：按每个驱动器各自算差值。驱动器插拔或计数器归零的那一秒不计入，不再出现上亿 GB/s。
-- 发版脚本：要求在 main 上，且不落后于 origin/main；只暂存 `Resources/Info.plist` 和 cask 两个文件。
