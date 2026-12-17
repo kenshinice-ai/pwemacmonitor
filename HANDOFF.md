@@ -112,3 +112,18 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 1.7.0（2026-10-12）把 32 号和 33 号方案合在一起做了（Lee：1.7 和 1.8 一起做）。内存只认系统的三态，已用比例不再触发任何颜色（Lee 定）；CPU 功耗保留直方图，GPU 保留 Energy Model，CLPC 只用来恢复 ANE，并带证人——依据是当晚和 `powermetrics` 的两次对照，记录在 `docs/power-rails.md` 和 `docs/thermal-verdict.md`。
 - 每次 macOS 更新后照 `docs/power-rails.md` 的「After a macOS update」三步核对 CLPC 的表。不核对也不会出错：证人会让 ANE 自己消失，回到 1.6.0 的样子。
 - Swap 换出速率没有在真实内存压力下验证过（换入验证了，峰值 166 MB/s）。两者是同一对计数器、同一种算法。
+
+## 待修 · Astra 审查 2026-12-16
+
+外部 AI 对 GitHub 上的 main 做了一次只读静态审查。下面每一条都待核实，不是事实。
+
+- 报告全文：`/Users/llmacbookpro/Library/Mobile Documents/com~apple~CloudDocs/PWE-Desk/docs/astra/reports/pwemacmonitor.md`。
+- 什么时候修：下次动到这块代码或下次发版时。Lee 2026-12-16 定：到时顺手修。
+- 怎么修：先对照当前代码核实。不属实就删掉这一条，并写一句理由。修完也删掉。
+
+待核实的条目：
+
+- P1 · 替换安装没有保留可运行的回退路径
+- P1（条件性） · 容量读取不一致可能使界面或 CLI 崩溃
+- P2 · 外接盘移除或读数缺失会产生巨大虚假速率
+- P2 · 发版标签可能和主分支脱节
