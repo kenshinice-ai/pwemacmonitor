@@ -4,11 +4,11 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：工具站部署 1.9.1，然后回下核对线上清单 · 负责：「PWE Tools AI 工具站总台」会话部署，PWE Monitor 会话核对 · 卡在：Lee 在工具站会话说「部署」 · 自 2026-12-17
+- **[阶段] 维护** — 下一步：店里用 `pwemon --report` 拍 M5 Pro / M6 / M5 Ultra · 负责：Lee 去店里，PWE Monitor 会话读照片 · 卡在：没有 · 自 2026-12-17
 
 ## 等 Lee
 
-- **[决定] 在「PWE Tools AI 工具站总台」会话说「部署」** — 推荐部署：四行更新签名和说明已交给那个会话 · 不部署则装着 1.9.0 的副本收不到 1.9.1 · 自 2026-12-17
+- **[动手] 在装着 1.9.0 的 Mac 上右键羽翼点「检查更新…」** — 推荐装上，看关于里是 1.9.1 · 不做也不卡：线上清单和签名已核对，只是从 1.9.0 真实更新这一步还没人亲眼看过 · 自 2026-12-17
 
 ## 自动更新（1.9.0，2026-11-28 发布并上线）
 
@@ -103,7 +103,7 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 1.6.0（2026-10-10）：结论在 95 °C 附近来回跳的问题已加迟滞，回落到 92 °C 才放开；产品页「负载上来，外侧的羽毛先转琥珀」已改成按热量说。记录在 `docs/thermal-verdict.md`。
 - 1.6.0 修掉的端口泄漏、三处读数不准和实测占用，记录在 `docs/sampling.md`。发版脚本会先跑 `pwemon --portcheck`。
 - 1.6.0 于 2026-10-10 发布：GitHub release、cask、pwestudio.site 的安装包与更新端点都是 1.6.0，发布后的安装包回下核对过校验和与 Gatekeeper 结论。
-- 1.9.1 于 2026-12-17 发布（build 23）：`pwemon --report`；CPU / GPU 偏热而系统没降速时，结论行的悬停说明会讲；外部审查（Astra 2026-12-16，报告在 `PWE-Desk/docs/astra/reports/pwemacmonitor.md`）的四条都修了——替换安装先复制好新副本再动旧的、读不到磁盘容量时显示「—」、磁盘速率按每个驱动器算、发版脚本要求在 main 上且不落后于 origin。GitHub release 和 cask 是 1.9.1，回下核对过校验和（`34b1c5d8…dd01adac`）与 Gatekeeper 结论；成品检查通过，4 个 Mach-O。「新副本打不开」那条路径没测（要弄坏真安装）。站点安装包和更新清单还是 1.9.0，等工具站部署。
+- 1.9.1 于 2026-12-17 发布（build 23）：`pwemon --report`；CPU / GPU 偏热而系统没降速时，结论行的悬停说明会讲；外部审查（Astra 2026-12-16，报告在 `PWE-Desk/docs/astra/reports/pwemacmonitor.md`）的四条都修了——替换安装先复制好新副本再动旧的、读不到磁盘容量时显示「—」、磁盘速率按每个驱动器算、发版脚本要求在 main 上且不落后于 origin。GitHub release 和 cask 是 1.9.1，回下核对过校验和（`34b1c5d8…dd01adac`）与 Gatekeeper 结论；成品检查通过，4 个 Mach-O。「新副本打不开」那条路径没测（要弄坏真安装）。工具站 2026-12-17 部署（Lee 在「PWE Tools AI 工具站总台」会话说「部署」）：更新清单是 1.9.1 / build 23，站点安装包校验和一致，更新签名用 `sign_update --verify` 对线上文件核过，`/app/check` 对 1.9.0 答 1.9.1。
 - 1.9.0 于 2026-11-28 发布（build 22）：第一个带 Sparkle 自动更新的版本。GitHub release 和 cask 是 1.9.0，回下核对过校验和（`3eef4045…f6022551`）、Gatekeeper 结论（`source=Notarized Developer ID`）和更新签名（`sign_update --verify` 通过）；成品检查通过，4 个 Mach-O。站点安装包、`/app/check` 和更新清单还是 1.8.1 或不存在，等工具站部署。
 - 1.8.1 于 2026-11-11 发布：iMac（有内建屏、没有电池）的功耗上限按 78 W 判，空闲不再误报「Power warm」；ANE 一次采样缺读数时沿用上一次的，最多 15 秒。依据在 `docs/thermal-verdict.md`「The iMac is its own row」和 `docs/power-rails.md` 最后一节。GitHub release、cask、站点安装包与更新端点都是 1.8.1，回下核对过校验和（`ba51aa21…3bc0fb553`）与 Gatekeeper 结论；成品检查通过。内建屏检测与面板都已在 Lee 的 M3 iMac 上核实（2026-11-11，32 W 不再判琥珀）：`pwemon --channels` 打印 `Power class   iMac, 78 W — battery no, built-in screen yes`。
 - 1.8.0 于 2026-10-29 发布：支持 M6 的三档核心，频率表也会去 `pmgr-child` 找（方案 38，照 macmon 的推断写，未在 M6 实机上验证）。第一个走完新发版流程的 Monitor 版本：app 本身带票据，成品检查摘要在 release 说明里。GitHub release、cask、站点安装包与更新端点都是 1.8.0，回下核对过校验和（`9d743a1d…d021c686`）与 Gatekeeper 结论；装上的副本 `stapler validate` 通过。
