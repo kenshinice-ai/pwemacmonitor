@@ -104,20 +104,82 @@ enum Install {
         }
     }
 
-    private static func moveToApplications() throws {
-        let fm = FileManager.default
-        let destination = URL(fileURLWithPath: applications).appendingPathComponent(bundleURL.lastPathComponent)
-        if fm.fileExists(atPath: destination.path) {
-            try fm.trashItem(at: destination, resultingItemURL: nil)
+    enum MoveError: LocalizedError {
+        case someoneElse(String)
+        var errorDescription: String? {
+            switch self {
+            case .someoneElse(let name):
+                return String(format: L("install.someoneElse", "Applications already holds a different app called %@. It was left as it is."), name)
+            }
         }
-        // Copy rather than move: the source may be a read-only disk image.
-        try fm.copyItem(at: bundleURL, to: destination)
-        if !isOnReadOnlyVolume { try? fm.trashItem(at: bundleURL, resultingItemURL: nil) }
+    }
 
+    /// Put a copy in Applications, open it, and only then let go of this one.
+    ///
+    /// Every step can be undone until the new copy is running (external review, 2026-12-16).
+    /// Until 1.9.1 the copy already in Applications went to the Trash before anything was copied,
+    /// and this process quit whether or not the new one opened — so a full disk left no working
+    /// install, and a copy that would not start left nothing running. Now: the new copy is made
+    /// beside the old under a hidden name, the old one goes to the Trash only when that copy is
+    /// complete, and comes back if the last move fails. This copy quits only once the new one has
+    /// opened. A different app under our name — another identifier — is never touched.
+    private static func moveToApplications() throws {
+        let destination = try place(bundleURL, in: URL(fileURLWithPath: applications))
+        open(destination, thenRelease: bundleURL)
+    }
+
+    /// The copy-and-swap half of `moveToApplications`, on any folder, so it can be tried on a
+    /// scratch one. Returns where the copy now is. Throws with the folder as it was.
+    static func place(_ source: URL, in folder: URL) throws -> URL {
+        let fm = FileManager.default
+        let name = source.lastPathComponent
+        let destination = folder.appendingPathComponent(name)
+        // Read from the file, not `Bundle(url:)`, which caches by path and can answer for
+        // whatever was at that path earlier in this process.
+        func identifier(_ app: URL) -> String? {
+            NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))?["CFBundleIdentifier"] as? String
+        }
+        if fm.fileExists(atPath: destination.path), identifier(destination) != identifier(source) {
+            throw MoveError.someoneElse(name)
+        }
+        // Copy rather than move: the source may be a read-only disk image. Same folder as the
+        // destination, so the final step is a rename on one volume.
+        let staged = folder.appendingPathComponent(".\(name).incoming-\(UUID().uuidString)")
+        do { try fm.copyItem(at: source, to: staged) }
+        catch { try? fm.removeItem(at: staged); throw error }
+
+        var trashed: NSURL?
+        if fm.fileExists(atPath: destination.path) {
+            do { try fm.trashItem(at: destination, resultingItemURL: &trashed) }
+            catch { try? fm.removeItem(at: staged); throw error }
+        }
+        do { try fm.moveItem(at: staged, to: destination) }
+        catch {
+            if let back = trashed as URL? { try? fm.moveItem(at: back, to: destination) }
+            try? fm.removeItem(at: staged)
+            throw error
+        }
+        return destination
+    }
+
+    /// Open the new copy; only once it is running, put the old one in the Trash and quit.
+    private static func open(_ destination: URL, thenRelease old: URL) {
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: destination, configuration: config) { _, _ in
-            DispatchQueue.main.async { NSApp.terminate(nil) }
+        NSWorkspace.shared.openApplication(at: destination, configuration: config) { app, error in
+            DispatchQueue.main.async {
+                guard app != nil, error == nil else {
+                    // The new copy is installed but did not start. Keep this one running and say so.
+                    let failure = NSAlert()
+                    failure.messageText = L("install.notOpened", "The copy in Applications did not open")
+                    failure.informativeText = (error?.localizedDescription ?? "") + "\n\n"
+                        + L("install.stillRunning", "This copy keeps running. Open PWE Monitor from your Applications folder when you are ready.")
+                    failure.runModal()
+                    return
+                }
+                if !isOnReadOnlyVolume { try? FileManager.default.trashItem(at: old, resultingItemURL: nil) }
+                NSApp.terminate(nil)
+            }
         }
     }
 }

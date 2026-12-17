@@ -4,11 +4,11 @@
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：在一台 M5 Pro 上取 `pwemon --probe --samples 45` 的输出（见「排着要做的」第一条） · 负责：Lee · 卡在：手边没有 M5 Pro · 自 2026-11-28
+- **[阶段] 维护** — 下一步：发 1.9.1 · 负责：PWE Monitor 会话 · 卡在：Lee 的「发」 · 自 2026-12-17
 
 ## 等 Lee
 
-没有。
+- **[决定] 发 1.9.1 吗** — 推荐发：外部审查的四条修复、`pwemon --report`、热芯片的悬停说明，本机都验过 · 不发则安装覆盖和磁盘读数两个问题留在线上 · 自 2026-12-17
 
 ## 自动更新（1.9.0，2026-11-28 发布并上线）
 
@@ -52,7 +52,13 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 
 ## 排着要做的
 
-- **M5 Pro 只显示 GPU 一条电源轨。** 同日店里 MacBook Pro M5 Pro（P10 + S5）CPU、ANE 都没有。可能是证人在空闲时不判，也可能 M5 Pro 的 CLPC 驱动不在表里。未核实：要 `pwemon --probe --samples 45` 那行 `[clpc_*]` 才分得清。
+- **M5 Pro 只显示 GPU 一条电源轨。** 同日店里 MacBook Pro M5 Pro（P10 + S5）CPU、ANE 都没有。可能是证人在空闲时不判，也可能 M5 Pro 的 CLPC 驱动不在表里。未核实。1.9.1 发布后，下次去店里照 README「A Mac we have not seen」跑一次 `pwemon --report`，拍一张照，就分得清。同一张照片也回答 M6 的 `pmgr-child` 频率表和 M5 Ultra 的 CLPC 驱动。负责人 Lee。
+- **同类软件里值得做的（2026-12-17 读的 macmon、Stats、mactop 的 GitHub）。** 按价值排：
+  1. 从 CLPC 读回 DRAM 功耗（macmon 0.12.0 起，表里 index 26）。要先在本机和 `powermetrics` 对照，需要 Lee 输一次 sudo 密码。
+  2. Super 核芯片上 `Tm` 可能是 Performance 核的温度（mactop #166，M5 Max 实测）；台式机 `PSTR` 为零时 macmon 退到 `PDTR`、`PD0R`。我们没读这几个键。`--report` 会把它们印出来，等店里的数据再定。
+  3. 进程列表里的 GPU 占用（Stats 3.0.24、macmon #150，不要 root）。中等工作量，长命令缓冲会算到 WindowServer 头上。
+  不做：历史数据库、远程监控、警报、风扇控制、桌面小组件、按进程估算的功耗（是估算，不是测量）。
+  已经处理过的：M5 Max 的直方图在 `PMP0` 组里，1.7.x 已核实并决定不用（`docs/power-rails.md`）。
 - **pwe-house 的 Monitor 案例图还是 1.5 的面板。** 1.6.0 改了网络卡片，并把负载挪到核心条下面（2026-10-10）。那张图在 paradise-production 仓库，由那边的会话重拍；`docs/dashboard-*.png` 已是新图。
 - **产品页的循环和短片录的是 1.5.2 的面板。** 和 1.6.0 相比，核心条下面少一个「负载」读数；网络卡片在片子里本来就隐藏。差别很小。下次因为别的原因重录时一起更新，不为这一处单独重录。
 
@@ -113,17 +119,11 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 - 每次 macOS 更新后照 `docs/power-rails.md` 的「After a macOS update」三步核对 CLPC 的表。不核对也不会出错：证人会让 ANE 自己消失，回到 1.6.0 的样子。
 - Swap 换出速率没有在真实内存压力下验证过（换入验证了，峰值 166 MB/s）。两者是同一对计数器、同一种算法。
 
-## 待修 · Astra 审查 2026-12-16
+## 外部审查 2026-12-16（Astra）：四条都属实，已在 1.9.1 修好，未发布
 
-外部 AI 对 GitHub 上的 main 做了一次只读静态审查。下面每一条都待核实，不是事实。
+报告全文：`/Users/llmacbookpro/Library/Mobile Documents/com~apple~CloudDocs/PWE-Desk/docs/astra/reports/pwemacmonitor.md`。发布后删掉这一节。
 
-- 报告全文：`/Users/llmacbookpro/Library/Mobile Documents/com~apple~CloudDocs/PWE-Desk/docs/astra/reports/pwemacmonitor.md`。
-- 什么时候修：下次动到这块代码或下次发版时。Lee 2026-12-16 定：到时顺手修。
-- 怎么修：先对照当前代码核实。不属实就删掉这一条，并写一句理由。修完也删掉。
-
-待核实的条目：
-
-- P1 · 替换安装没有保留可运行的回退路径
-- P1（条件性） · 容量读取不一致可能使界面或 CLI 崩溃
-- P2 · 外接盘移除或读数缺失会产生巨大虚假速率
-- P2 · 发版标签可能和主分支脱节
+- 替换安装：新副本先在「应用程序」里以隐藏名复制好，旧副本才进废纸篓；最后一步失败就把旧的放回。新副本打开了，当前这份才退出。同名但标识不同的 app 不动。`Install.place` 在临时目录里测过四种情形；「新副本打不开」那条没法在不弄坏真安装的情况下测。
+- 容量读数：读不到总量时按未知处理（面板和 `--probe` 显示「—」），可用量不超过总量，不再做会溢出的减法。
+- 磁盘速率：按每个驱动器各自算差值。驱动器插拔或计数器归零的那一秒不计入，不再出现上亿 GB/s。
+- 发版脚本：要求在 main 上，且不落后于 origin/main；只暂存 `Resources/Info.plist` 和 cask 两个文件。

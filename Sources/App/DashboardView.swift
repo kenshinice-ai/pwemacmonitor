@@ -352,8 +352,9 @@ struct DashboardView: View {
             Card(dark: dark, title: s.disk.name.isEmpty ? "SSD" : "SSD · \(s.disk.name.uppercased())", fills: true) {
                 let d = s.disk
                 VStack(spacing: 5) {
-                    Headline(Fmt.bytes(Double(d.total - d.free)),
-                             note: String(format: L("value.of", "of %@"), Fmt.bytes(Double(d.total))),
+                    // A size that could not be read is a dash, never "0 B of 0 B".
+                    Headline(d.capacityKnown ? Fmt.bytes(Double(d.used)) : "—",
+                             note: d.capacityKnown ? String(format: L("value.of", "of %@"), Fmt.bytes(Double(d.total))) : "",
                              color: Theme.health(s.diskHealth, dark: dark), dark: dark)
                     Bar(value: d.usedRatio, color: Theme.healthFill(s.diskHealth, dark: dark), dark: dark)
                     kv(L("row.read", "Read"), Fmt.rate(s.diskReadPerSec))
@@ -679,6 +680,7 @@ private struct BrandHeader: View {
                         .font(Theme.ui(9.5, 500))
                         .foregroundStyle(worst == .calm ? Theme.muted(dark) : Theme.health(worst, dark: dark))
                         .lineLimit(1).minimumScaleFactor(0.75)
+                        .help(ch.notSlowed(thermal: monitor.snap.thermal) ?? "")
                     Text("\(monitor.soc?.chipName ?? "Apple Silicon") · \(monitor.soc?.memoryGB ?? 0) GB · "
                          + String(format: L("value.up", "up %@"), Fmt.uptime(monitor.snap.uptime)))
                         .font(Theme.ui(9)).tracking(0.2).foregroundStyle(Theme.muted(dark))

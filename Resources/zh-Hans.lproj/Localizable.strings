@@ -156,3 +156,8 @@
 "menu.support" = "支持 PWE…";
 "help.sortCPU" = "点按改为按 CPU 排序";
 "help.sortMemory" = "点按改为按内存排序";
+"verdict.notSlowed" = "macOS 判定散热状态为「%@」，还没有给芯片降速。真到降速时，这一行会先写「性能已受限」。";
+"a11y.after" = "";
+"install.someoneElse" = "「应用程序」里已有另一个叫 %@ 的 app，没有动它。";
+"install.notOpened" = "「应用程序」里的副本没能打开";
+"install.stillRunning" = "当前这份会继续运行。准备好后，从「应用程序」文件夹打开 PWE Monitor。";

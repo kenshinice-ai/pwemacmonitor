@@ -572,6 +572,19 @@ extension Array where Element == ChannelHealth {
                           c.channel.name, c.band.word, Int((c.fill * 100).rounded()))
         }
         return lead + list.joined(separator: L("a11y.joiner", ". ")) + L("a11y.restCalm", ". The rest calm.")
+            + (notSlowed(thermal: thermal).map { L("a11y.after", " ") + $0 } ?? "")
+    }
+
+    /// The half of a hot-die verdict a reader is missing (1.9.1). "CPU warm · 114°C" says the chip
+    /// is hot and not whether anything is wrong; the owner of an M3 iMac asked twice in one
+    /// afternoon whether 101 °C and then 114 °C was normal. What answers it is macOS's own
+    /// thermal state, which sits in the THERMALS card where nobody connects it to the line. Said
+    /// only while a die is warm and macOS has not started slowing the chip — from `serious` on,
+    /// the line leads with that itself.
+    func notSlowed(thermal: ThermalState) -> String? {
+        guard thermal < .serious, notable.contains(where: { $0.channel.isDie }) else { return nil }
+        return String(format: L("verdict.notSlowed", "macOS rates the thermal state %@, so it has not slowed the chip. When it does, this line will say “Performance reduced” first."),
+                      thermal.word)
     }
 }
 
@@ -991,8 +1004,9 @@ final class Sampler {
         let disk = DiskStats.read()
         if let (pd, pt) = prevDisk, s.uptime > pt {
             let dt = s.uptime - pt
-            s.diskReadPerSec = Double(disk.readBytes &- pd.readBytes) / dt
-            s.diskWritePerSec = Double(disk.writeBytes &- pd.writeBytes) / dt
+            let moved = DiskStats.moved(from: pd, to: disk)
+            s.diskReadPerSec = Double(moved.read) / dt
+            s.diskWritePerSec = Double(moved.write) / dt
         }
         prevDisk = (disk, s.uptime); s.disk = disk
 
@@ -1102,7 +1116,7 @@ final class Sampler {
         guard clpcTrusted != false else { return }
         clpcTrusted = agrees
         witnessNote = figures + (agrees ? " — agrees" : " — refused for this run")
-        guard let key = CLPC.tableKey else { return }
+        guard Self.remembersWitness, let key = CLPC.tableKey else { return }
         if agrees { UserDefaults.standard.set(key, forKey: CLPC.witnessedDefault) }
         else { UserDefaults.standard.removeObject(forKey: CLPC.witnessedDefault) }
     }
@@ -1112,6 +1126,10 @@ final class Sampler {
     private func wait(_ why: String) {
         if clpcTrusted == nil { witnessNote = why }
     }
+
+    /// Whether a verdict is written to preferences. False for `pwemon --report`, which is run on
+    /// Macs that are not ours — a shop's, a friend's — and should look without leaving anything.
+    nonisolated(unsafe) static var remembersWitness = true
 
     /// Seconds of both readings the witness averages before it speaks.
     static let witnessWindow = 30.0

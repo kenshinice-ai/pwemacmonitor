@@ -249,3 +249,22 @@ Check what else is busy before reading the numbers as a baseline.
   the CPU's own power would explain. It is still a real temperature on the die.
 - **A shop is a test lab.** Photos of two M6 iMacs in an Apple Store confirmed 1.8.0's three tiers,
   frequencies and fan count, and found the iMac envelope bug, without owning an M6.
+
+## 1.9.1: a hot die says whether it is being slowed (2026-12-17)
+
+"CPU warm · 114°C" answers how hot, and not the question that followed it twice on the M3 iMac:
+is that a problem? The answer was already on screen — *Thermal state Nominal* in the THERMALS card —
+but nobody connected the two. `notSlowed(thermal:)` puts it on the verdict line's hover and at the
+end of what VoiceOver reads, only while a die channel has left calm and the state is below
+`serious`. From `serious` on, the line itself leads with *Performance reduced*, so the note would
+contradict it. Colour, feathers and bands are unchanged: this is words only. Six assertions in
+`Tools/thresholds` hold that it speaks at nominal and fair, stays silent at serious, on a calm Mac,
+and for memory pressure alone.
+
+`pwemon --report` gathers what a Mac we have not seen needs in one run (README, "A Mac we have not
+seen"). Beyond what the app reads, it lists every SMC temperature family and the raw `PSTR`,
+`PDTR`, `PD0R` keys: other monitors report `Tm` as the Performance cores on Super-core chips, and
+`PDTR`/`PD0R` where a desktop's `PSTR` is zero. Neither is measured here; one shop visit settles
+both. On the M4 Max, 2026-12-17, it showed a `Tf` family of 32 keys whose top five read a steady
+96–100 °C while every `Tp` key read 60–90 °C — not a live temperature as far as this Mac shows, and
+correctly outside what the app reads. Not verified what `Tf` is.

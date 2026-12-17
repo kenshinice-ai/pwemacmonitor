@@ -183,6 +183,32 @@ for watts in [16.0, 30, 38, 45, 59] {
 }
 var bright = Snapshot(); bright.sysPower = 70
 require(bright.powerHealth(powerClass: "iMac") == .warm, "an iMac at 70 W — full screen, full chip — is near its ceiling")
+// 1.9.1: storage readings that cannot be right are never subtracted (external review, 2026-12-16).
+var oddDisk = DiskStats(); oddDisk.total = 0; oddDisk.free = 500
+require(!oddDisk.capacityKnown && oddDisk.used == 0 && oddDisk.usedRatio == 0, "an unread size with free space beside it is unknown, not a trap")
+oddDisk.total = 100; oddDisk.free = 300
+require(oddDisk.used == 0 && oddDisk.usedRatio == 0, "more free than the whole is not negative use")
+oddDisk.free = 0
+require(oddDisk.used == 100 && oddDisk.usedRatio == 1, "a full disk is full")
+var before = DiskStats(), after = DiskStats()
+before.drives = [1: (1_000, 2_000), 2: (5_000_000, 9_000_000)]
+after.drives = [1: (1_500, 2_100)]
+require(DiskStats.moved(from: before, to: after) == (500, 100), "an unplugged drive adds nothing, the others still count")
+after.drives = [1: (1_500, 2_100), 3: (9_999_999, 9_999_999)]
+require(DiskStats.moved(from: before, to: after) == (500, 100), "a drive that just arrived waits one interval")
+after.drives = [1: (10, 2_100)]
+require(DiskStats.moved(from: before, to: after) == (0, 100), "a counter that went back is a reset, not sixteen exabytes")
+
+// 1.9.1: a hot die says whether macOS has slowed the chip — only while it has not.
+var hotDieM3 = Snapshot(); hotDieM3.cpuTempMax = 114; hotDieM3.cpuTemp = 112
+let hotCh = hotDieM3.channels(powerClass: "iMac")
+require(hotCh.notSlowed(thermal: .nominal) != nil, "a die at 114 °C with macOS nominal says the chip is not slowed")
+require(hotCh.notSlowed(thermal: .fair) != nil, "…and at fair, which is not yet throttling")
+require(hotCh.notSlowed(thermal: .serious) == nil, "…but not once macOS reduces performance: the line leads with that")
+require(Snapshot().channels(powerClass: "iMac").notSlowed(thermal: .nominal) == nil, "a calm Mac gets no reassurance it did not ask for")
+var busyMem = Snapshot(); busyMem.memory.level = .warning
+require(busyMem.channels(powerClass: "iMac").notSlowed(thermal: .nominal) == nil, "memory pressure alone is not about the chip's heat")
+require(hotCh.spoken(thermal: .nominal).contains(hotCh.notSlowed(thermal: .nominal)!), "VoiceOver hears it too")
 require(Sampler.aneHold >= 3 * 5 && Sampler.aneHold <= 30, "the ANE hold covers three slow samples and no more than a glance")
 
 // ── memory follows macOS's level and nothing else (1.7.0) ──

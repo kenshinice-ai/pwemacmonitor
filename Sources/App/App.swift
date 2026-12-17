@@ -7,6 +7,10 @@ enum PWEMacMonitorMain {
         let args = CommandLine.arguments
         if args.contains("--portcheck") { exit(CLI.portCheck()) }
         if args.contains("--channels") { CLI.channels(); return }
+        if args.contains("--report") {
+            CLI.report(samples: CLI.number(after: "--samples", in: args).map { Int(max(1, min($0, 3600))) } ?? 45)
+            return
+        }
         if args.contains("--probe") || args.contains("--json") {
             CLI.run(json: args.contains("--json"), loop: args.contains("--loop"),
                     samples: CLI.number(after: "--samples", in: args).map { Int(max(1, min($0, 1e9))) },
@@ -435,7 +439,10 @@ enum CLI {
     /// 1.7.0 showed no CPU power on an M3 or an M5 Max, and the only way to find out why was a
     /// shell pipeline over `ioreg`. This prints the same answer from the API the app itself uses:
     /// short enough to send as a screenshot.
-    static func channels() {
+    /// `compact`, for `--report`: the Energy Model's per-core detail (`PCPUDTL013`,
+    /// `EACC_CPU0_SRAM`, …) is three hundred names on an M4 Max, which no photograph holds, and
+    /// nothing we read is among them. They are counted instead.
+    static func channels(compact: Bool = false) {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let soc = SocInfo.load()
         print("\(soc?.chipName ?? "unknown chip") · macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
@@ -465,7 +472,11 @@ enum CLI {
         line("Core channels", coreNames)
         line("Not placed   ", unplaced)
         line("PMP / Energy ", names("PMP", "Energy"))
-        line("Energy Model ", names("Energy Model"))
+        let model = names("Energy Model")
+        if compact {
+            let detail = model.filter { $0.contains("DTL") || $0.hasSuffix("_SRAM") || $0.range(of: #"_CPU\d+$"#, options: .regularExpression) != nil }
+            line("Energy Model ", model.filter { !detail.contains($0) } + (detail.isEmpty ? [] : ["+\(detail.count) per-core"]))
+        } else { line("Energy Model ", model) }
         let subgroups = Dictionary(grouping: all.filter { $0.group == "PMP" }, by: \.subgroup).map { "\($0.key.isEmpty ? "(none)" : $0.key) ×\($0.value.count)" }.sorted()
         line("PMP subgroups", subgroups)
         // A cluster histogram under a name or a place this version does not look: `SACC0`, say.
@@ -475,6 +486,116 @@ enum CLI {
         }.map { "\($0.group)/\($0.subgroup)/\($0.name)" }
         line("Elsewhere    ", Array(Set(elsewhere)).sorted())
         line("Used for CPU ", names("PMP", "Energy").filter(IOReport.isClusterHistogram))
+    }
+
+    /// `pwemon --report`: everything we ask of a Mac we have not seen, on one screen (1.9.1).
+    ///
+    /// Each new chip so far needed three or four rounds of "run this, now run that": `--channels`
+    /// for the counters, `--probe --samples 45` for the witness, a Python one-liner for the
+    /// hottest sensors, a screenshot for the frequencies. On a Mac in a shop that is three
+    /// visits. This is one command and one photograph: the counters as `--channels` prints them,
+    /// 45 seconds of readings boiled down to what each rail and tier did and where every figure
+    /// came from, the last full reading, and the twenty hottest sensors.
+    ///
+    /// Forty-five seconds because the witness averages thirty, and the first reading only starts
+    /// the counters. Progress goes to stderr so that `> report.txt` holds only the report.
+    static func report(samples: Int = 45) {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let stamp = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate, .withTime, .withColonSeparatorInTime, .withSpaceBetweenDateAndTime])
+        print("PWE Monitor \(Install.version) report · \(stamp) · macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion) (\(sysctlString("kern.osversion") ?? "?"))")
+        print("── Counters")
+        channels(compact: true)
+        Sampler.remembersWitness = false
+        guard let sampler = Sampler() else { print("Hardware sources unavailable (Apple Silicon required)"); exit(1) }
+        let soc = sampler.soc
+        print("Model         \(soc.macModel)")
+
+        func note(_ text: String) { FileHandle.standardError.write((text + "\n").data(using: .utf8)!) }
+        note("Reading for \(samples) s. For the GPU witness, give the GPU some work meanwhile (a video, a game, a render).")
+        _ = sampler.sample(interval: 1, allSensors: true)
+        var all: [Snapshot] = []
+        for i in 1...samples {
+            Thread.sleep(forTimeInterval: 1)
+            all.append(sampler.sample(interval: 1, allSensors: i == samples))
+            if i % 15 == 0, i < samples { note("  \(i) s") }
+        }
+        guard let last = all.last else { return }
+
+        func avg(_ f: (Snapshot) -> Double) -> Double { all.map(f).reduce(0, +) / Double(all.count) }
+        func peak(_ f: (Snapshot) -> Double) -> Double { all.map(f).max() ?? 0 }
+        // Where each figure came from, with how many of the readings came from there: a source
+        // that changes partway through is the thing worth seeing.
+        func sources(_ f: (Snapshot) -> String) -> String {
+            var order: [String] = [], count: [String: Int] = [:]
+            for s in all { let k = f(s); if count[k] == nil { order.append(k) }; count[k, default: 0] += 1 }
+            return order.map { "\($0) ×\(count[$0]!)" }.joined(separator: ", ")
+        }
+        func rail(_ name: String, _ readable: (Snapshot) -> Bool, _ w: (Snapshot) -> Double) -> String {
+            let n = all.filter(readable).count
+            guard n > 0 else { return "\(name) —" }
+            let read = all.filter(readable)
+            return String(format: "%@ avg %.2f W, max %.2f W", name, read.map(w).reduce(0, +) / Double(n), read.map(w).max() ?? 0)
+                + (n < all.count ? " (read \(n) of \(all.count))" : "")
+        }
+
+        print("── \(all.count) seconds")
+        print(String(format: "System        avg %.1f W, max %.1f W%@", avg(\.sysPower), peak(\.sysPower), last.sysPowerMeasured ? "" : " (rails only)"))
+        print("Rails         " + [rail("cpu", \.cpuPowerReadable, \.cpuPower), rail("gpu", { _ in true }, \.gpuPower),
+                                   rail("ane", \.aneReadable, \.anePower), rail("ram", \.ramReadable, \.ramPower)].joined(separator: " · "))
+        print("CPU source    " + sources { $0.cpuPowerSource.rawValue })
+        print("ANE source    " + sources { $0.aneSource })
+        print("Witness       \(last.witness)")
+        // The GPU pair is the only witness on chips without cluster histograms (M3, M5), and it
+        // waits for a working GPU. While it waits, say plainly why, or an idle run reads as a
+        // verdict on the chip.
+        if last.witness.hasPrefix("waiting") {
+            let gpuTail = all.suffix(Int(Sampler.witnessWindow)).map(\.gpuPower)
+            let gpuMean = gpuTail.reduce(0, +) / Double(max(1, gpuTail.count))
+            print(String(format: "GPU load      %.2f W over the last %d s — %@", gpuMean, gpuTail.count,
+                         gpuMean >= Sampler.gpuWitnessFloor ? "enough for the GPU pair"
+                            : String(format: "under %.1f W: the GPU pair could not be judged", Sampler.gpuWitnessFloor)))
+        }
+        for (i, tier) in soc.tiers.enumerated() {
+            let mhz = all.compactMap { i < $0.tierFreq.count ? $0.tierFreq[i] : nil }.filter { $0 > 0 }
+            let use = all.compactMap { i < $0.tierUsage.count ? $0.tierUsage[i] : nil }
+            let table = tier.freqs.isEmpty ? "no table" : "table \(tier.freqs.first!)–\(tier.freqs.last!) MHz"
+            print(String(format: "Tier %@%-6d  busy avg %3.0f%%, freq %@ · %@", tier.label, tier.cores,
+                         use.reduce(0, +) / Double(max(1, use.count)) * 100,
+                         mhz.isEmpty ? "—" : "\(mhz.min()!)–\(mhz.max()!) MHz", table))
+        }
+        let gpuMHz = all.map(\.gpuFreq).filter { $0 > 0 }
+        print(String(format: "GPU           busy avg %3.0f%%, freq %@ · %@", avg(\.gpuUsage) * 100,
+                     gpuMHz.isEmpty ? "—" : "\(gpuMHz.min()!)–\(gpuMHz.max()!) MHz",
+                     soc.gpuFreqs.isEmpty ? "no table" : "table \(soc.gpuFreqs.first!)–\(soc.gpuFreqs.last!) MHz"))
+        print(String(format: "Temperature   cpu max %.1f °C, gpu max %.1f °C", peak(\.cpuTempMax), peak(\.gpuTemp))
+              + " · macOS thermal state " + Set(all.map(\.thermal)).sorted().map { "\($0)" }.joined(separator: ", "))
+        print("Fans          " + (last.fans.isEmpty ? "none" : last.fans.map { "\($0.id) \($0.rpm) rpm" }.joined(separator: ", ")))
+        print("── Last reading")
+        print(summary(last, soc: soc))
+        print("── Hottest sensors")
+        for s in last.sensors.sorted(by: { $0.value > $1.value }).prefix(20) {
+            print(String(format: "%6.1f  ", s.value) + s.source.padding(toLength: 5, withPad: " ", startingAt: 0) + s.name)
+        }
+        // Beyond what the app reads. CPU temperature comes from `Tp`, `Te` and `Ts`, and system
+        // power from `PSTR` — choices made on the chips we had. Other monitors report `Tm` as the
+        // Performance cores on chips with Super cores, and `PDTR` / `PD0R` where a desktop's
+        // `PSTR` reads zero. Neither is measured here; this prints them, so that one visit to a
+        // Mac we do not have answers it either way. Raw keys only, nothing graded.
+        guard let smc = SMC() else { return }
+        var byPrefix: [String: [(String, Float)]] = [:]
+        for k in smc.allKeys() where k.count == 4 && k.hasPrefix("T") {
+            guard let v = smc.read(k), v.type == "flt ", let f = smc.readFloat(k), f > 0, f < 150 else { continue }
+            byPrefix[String(k.prefix(2)), default: []].append((k, f))
+        }
+        print("── SMC temperature keys by prefix (count, hottest)")
+        for (p, list) in byPrefix.sorted(by: { ($0.value.map(\.1).max() ?? 0) > ($1.value.map(\.1).max() ?? 0) }).prefix(12) {
+            let top = list.sorted { $0.1 > $1.1 }.prefix(3).map { String(format: "%@ %.1f", $0.0, $0.1) }.joined(separator: ", ")
+            print(p.padding(toLength: 4, withPad: " ", startingAt: 0) + String(format: "×%-3d ", list.count) + top)
+        }
+        print("── SMC power keys")
+        print(["PSTR", "PDTR", "PD0R", "PPBR", "PBwo", "PDBR"].map { k in
+            smc.readFloat(k).map { String(format: "%@ %.1f W", k, $0) } ?? "\(k) —" }.joined(separator: "  "))
     }
 
     /// `pwemon --portcheck`: take two hundred samples and count this process's Mach ports before
@@ -509,7 +630,7 @@ enum CLI {
         GPU   \(Fmt.pct(s.gpuUsage))  \(s.gpuFreq) MHz  temp \(Fmt.temp1(s.gpuTemp))
         Power sys \(Fmt.watts(s.sysPower))\(s.sysPowerMeasured ? "" : " (rails only)")  cpu \(s.cpuPowerReadable ? Fmt.watts(s.cpuPower) : "—") [\(s.cpuPowerSource.rawValue)]  gpu \(Fmt.watts(s.gpuPower))  ane \(s.aneReadable ? Fmt.watts(s.anePower) : "—") [\(s.aneSource)]  ram \(s.ramReadable ? Fmt.watts(s.ramPower) : "—")
         CLPC  cpu \(s.clpcCPU.map(Fmt.watts) ?? "—")  gpu \(s.clpcGPU.map(Fmt.watts) ?? "—")  ane \(s.clpcANE.map(Fmt.watts) ?? "—")  witness: \(s.witness)
-        SSD   \(Fmt.temp1(s.ssdTemp))  r \(Fmt.rate(s.diskReadPerSec))  w \(Fmt.rate(s.diskWritePerSec))  used \(Fmt.bytes(Double(s.disk.total - s.disk.free))) / \(Fmt.bytes(Double(s.disk.total)))
+        SSD   \(Fmt.temp1(s.ssdTemp))  r \(Fmt.rate(s.diskReadPerSec))  w \(Fmt.rate(s.diskWritePerSec))  used \(s.disk.capacityKnown ? "\(Fmt.bytes(Double(s.disk.used))) / \(Fmt.bytes(Double(s.disk.total)))" : "—")
         Fans  \(s.fans.map { "\($0.id) \($0.rpm) rpm" }.joined(separator: ", "))
         Mem   \(Fmt.gib(s.memory.used)) / \(Fmt.gib(s.memory.total))  swap \(Fmt.gib(s.memory.swapUsed)) (in \(Fmt.rate(s.swapInPerSec)), out \(Fmt.rate(s.swapOutPerSec)))  free \(s.memory.pressure)%  pressure \(s.memory.level?.key ?? "unknown(\(s.memory.levelRaw))")\(s.pressure.text.map { " for " + $0 } ?? "")
         Net   ↓ \(Fmt.rate(s.netInPerSec))  ↑ \(Fmt.rate(s.netOutPerSec))\(s.network.primaryInterface.isEmpty ? "" : "  \(s.network.primaryInterface)")

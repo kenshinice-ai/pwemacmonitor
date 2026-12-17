@@ -63,6 +63,10 @@ that goes with it — *All five channels calm*, *Memory pressure warning · 6m �
 which is also what VoiceOver reads when it reaches the mark. It is the only line in the panel
 that is coloured while everything else is quiet, because colour here means *look at this*.
 
+When the line says a chip is hot — *CPU warm · 108°C* — and macOS has not started slowing it,
+holding the pointer over the line says so: macOS rates the thermal state Nominal, so the chip is
+running at full speed. Once macOS does slow it, the line itself leads with *Performance reduced*.
+
 ## Language
 
 English and 简体中文. The app follows your Mac by default; **Language** in the settings menu
@@ -342,6 +346,31 @@ example `94.4  SMC  Tp1x`; run it while the machine is under the load that puzzl
 pwemon --json | python3 -c 'import json,sys; L=json.load(sys.stdin)["sensor_list"]; [print("%6.1f  %-4s %s" % (s["value"], s["source"], s["name"])) for s in sorted(L, key=lambda s: -s["value"])[:20]]'
 ```
 
+### A Mac we have not seen
+
+One command gathers everything a report about an unfamiliar Mac needs: the counters
+`--channels` prints, 45 seconds of readings boiled down to what each power rail and core tier did
+and where each figure came from, the last full reading, and the twenty hottest sensors. Give the
+GPU some work while it runs — a video, a game, a render — so the check that guards the CLPC
+figures has something to judge:
+
+```bash
+"/Applications/PWE Monitor.app/Contents/MacOS/pwemon" --report
+```
+
+It fits on one screen. On a Mac in a shop — an M5 Pro, an M6, an M5 Ultra, anything not yet in
+[the list of tested chips](docs/power-rails.md) — that is the whole visit:
+
+1. Download the disk image from [pwestudio.site/macmonitor](https://pwestudio.site/macmonitor) and
+   double-click it. Leave the app where it is: nothing needs installing or opening.
+2. Open Terminal and run it from the disk image:
+   `"/Volumes/PWE Monitor/PWE Monitor.app/Contents/MacOS/pwemon" --report`.
+3. Play a video full-screen while it runs.
+4. Photograph the screen when it ends, scrolling up once if the counters run off the top.
+
+Before you leave, eject the disk image and move the download to the Bin. The report only reads:
+it leaves no preference or file behind, so there is nothing else to remove.
+
 A rail or a level that was not read is never a number you can mistake for a reading: `--probe`
 prints a dash, and in JSON `power.readable` says which rails were measured and
 `memory.pressure_level` is `null` when macOS did not answer. The older keys are unchanged —
@@ -454,7 +483,7 @@ Full notices, including the SIL Open Font License for the bundled typefaces, are
 PWE Monitor is free and will stay that way: nothing is locked, and the app never asks. If it has
 earned a place in your menu bar, [pwestudio.site/support](https://pwestudio.site/support) says how
 to give something back — one page for every free PWE tool. The most useful thing is often a report
-from a Mac we do not have: open an issue with what `pwemon --probe` and `pwemon --channels` print.
+from a Mac we do not have: open an issue with what `pwemon --report` prints.
 
 ## Licence
 

@@ -87,9 +87,28 @@ private extension UInt64 { func subtracting(_ o: UInt64) -> UInt64 { self > o ? 
 
 struct DiskStats {
     var name = ""
+    /// Both zero when the size could not be read; `free` never exceeds `total` (see `read`).
     var total: UInt64 = 0, free: UInt64 = 0
-    var readBytes: UInt64 = 0, writeBytes: UInt64 = 0    // cumulative
-    var usedRatio: Double { zeroDiv(Double(total - free), Double(total)) }
+    /// Cumulative bytes read and written, per drive, by registry entry ID. A rate is only ever taken per drive:
+    /// when one is unplugged the total above falls, and a difference of totals then wrapped to
+    /// sixteen exabytes a second (external review, 2026-12-16). Hence no total is kept at all.
+    var drives: [UInt64: (read: UInt64, write: UInt64)] = [:]
+    var capacityKnown: Bool { total > 0 }
+    var used: UInt64 { total > free ? total - free : 0 }
+    var usedRatio: Double { zeroDiv(Double(used), Double(total)) }
+
+    /// Bytes read and written between two readings, counted only for drives present in both whose
+    /// counters went forward. A drive that arrived, left or was reset in between adds nothing for
+    /// that one interval rather than a figure no drive could reach.
+    static func moved(from old: DiskStats, to new: DiskStats) -> (read: UInt64, write: UInt64) {
+        var r: UInt64 = 0, w: UInt64 = 0
+        for (id, n) in new.drives {
+            guard let o = old.drives[id] else { continue }
+            if n.read >= o.read { r += n.read - o.read }
+            if n.write >= o.write { w += n.write - o.write }
+        }
+        return (r, w)
+    }
 
     /// Volume capacity barely moves and the query is the expensive half of this struct — the
     /// "important usage" figure is a round trip to the `deleted` daemon, about 20 ms each — so it
@@ -110,6 +129,10 @@ struct DiskStats {
             // APFS: prefer the "important" free space, which is what Finder reports.
             if let u = try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
                let v = u.volumeAvailableCapacityForImportantUsage, v > 0 { free = UInt64(v) }
+            // Two separate questions, and either can fail. A size of zero with free space beside it,
+            // or more free than the whole, is not a reading: `total - free` on those trapped the
+            // app. Unknown is both zero, and free is never more than the size.
+            if total == 0 { free = 0 } else { free = min(free, total) }
             cachedCapacity = (total, free, now)
         }
         d.total = cachedCapacity.total
@@ -118,13 +141,15 @@ struct DiskStats {
 
         if let it = IOServiceIterator("IOBlockStorageDriver") {
             while let (entry, _) = it.next() {
+                var id: UInt64 = 0
+                IORegistryEntryGetRegistryEntryID(entry, &id)
                 defer { IOObjectRelease(entry) }
                 // The one key that is used, not the driver's whole property table: 0.13 ms
                 // against 0.49 for the same two numbers.
                 guard let s = IORegistryEntryCreateCFProperty(entry, "Statistics" as CFString, kCFAllocatorDefault, 0)?
                     .takeRetainedValue() as? [String: Any] else { continue }
-                d.readBytes += (s["Bytes (Read)"] as? UInt64) ?? 0
-                d.writeBytes += (s["Bytes (Write)"] as? UInt64) ?? 0
+                let r = (s["Bytes (Read)"] as? UInt64) ?? 0, w = (s["Bytes (Write)"] as? UInt64) ?? 0
+                d.drives[id] = (r, w)
             }
         }
         return d

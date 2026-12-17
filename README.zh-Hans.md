@@ -54,6 +54,9 @@
 念的也是这句。它是整个面板里唯一在其他一切都安静时仍带颜色的一行,因为**颜色在这个界面里的
 意思就是「看这里」**。
 
+这一行说芯片热了（「CPU 偏高 · 108°C」），而 macOS 还没有给它降速时，把指针停在这一行上会看到说明：
+macOS 判定散热状态为「正常」，芯片仍在全速运行。等 macOS 真的降速了，这一行本身会先写「性能已受限」。
+
 ## 语言
 
 English 与简体中文。默认跟随你的 Mac;设置菜单里的**语言**可以覆盖它 ——
@@ -196,7 +199,27 @@ Intel 硬件上不存在这些计数器。
 "/Applications/PWE Monitor.app/Contents/MacOS/pwemon" --json | python3 -c 'import json,sys; L=json.load(sys.stdin)["sensor_list"]; [print("%6.1f  %-4s %s" % (s["value"], s["source"], s["name"])) for s in sorted(L, key=lambda s: -s["value"])[:20]]'
 ```
 
-这两个输出是机器接口,固定为英文。
+### 一台我们没见过的 Mac
+
+一条命令收齐报告需要的一切：`--channels` 的计数器清单，45 秒读数里每条功耗、每类核心做了什么、
+每个数字从哪来，最后一次完整读数，以及最热的 20 个传感器。运行时让 GPU 干点活（放视频、游戏、渲染），
+守着 CLPC 读数的那道核对才有东西可判：
+
+```bash
+"/Applications/PWE Monitor.app/Contents/MacOS/pwemon" --report
+```
+
+输出一屏放得下。在店里的一台 Mac 上（M5 Pro、M6、M5 Ultra，或任何还不在[已测芯片](docs/power-rails.md)里的），一趟就够：
+
+1. 从 [pwestudio.site/macmonitor](https://pwestudio.site/macmonitor) 下载磁盘映像，双击打开。app 留在原处，不用安装，也不用打开。
+2. 打开「终端」，直接从磁盘映像运行：
+   `"/Volumes/PWE Monitor/PWE Monitor.app/Contents/MacOS/pwemon" --report`。
+3. 运行时全屏放一段视频。
+4. 结束后给屏幕拍一张照；计数器顶出屏幕的话，往上滚一次再拍。
+
+离开前推出磁盘映像，把下载的文件移到废纸篓。这份报告只读不写，不留偏好设置也不留文件，没有别的要清理。
+
+这些输出是机器接口，固定为英文。
 
 ## 从源码构建、内部实现与发布流程
 
@@ -208,7 +231,7 @@ Intel 硬件上不存在这些计数器。
 PWE Monitor 免费，而且会一直免费：没有锁住的功能，app 也从不开口要。如果它在你的菜单栏里派上了
 用场，[pwestudio.site/support](https://pwestudio.site/support) 说明了怎么支持我们 —— 所有免费的
 PWE 工具共用这一页。最有用的往往是一份来自我们没有的 Mac 的报告：开一个 issue，附上
-`pwemon --probe` 和 `pwemon --channels` 的输出。
+`pwemon --report` 的输出。
 
 ## 授权
 

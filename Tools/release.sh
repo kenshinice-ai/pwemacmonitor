@@ -90,6 +90,13 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 echo "✓ working tree clean"
+# The tag must sit on main as GitHub has it. From another branch the commit and tag below land
+# there while `git push origin main` sends a different main; behind origin, the push is refused
+# after the tag already exists (external review, 2026-12-16).
+[[ "$(git symbolic-ref --short HEAD 2>/dev/null)" == main ]] || { echo "✗ not on main ($(git symbolic-ref --short HEAD 2>/dev/null || echo detached))"; exit 1; }
+git fetch -q origin main || { echo "✗ could not fetch origin/main"; exit 1; }
+git merge-base --is-ancestor origin/main HEAD || { echo "✗ main is behind or apart from origin/main — pull first"; exit 1; }
+echo "✓ on main, at or ahead of origin/main ($(git rev-parse --short origin/main))"
 gh auth status >/dev/null 2>&1 || { echo "✗ gh is not authenticated (run: gh auth login)"; exit 1; }
 echo "✓ gh authenticated"
 
@@ -212,7 +219,8 @@ echo "✓ signed for Sparkle"
 echo
 echo "── publish ───────────────────────────────────────────────"
 sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/pwe-mac-monitor.rb
-git add -A
+# Only what this script changed: the version in Info.plist and the cask.
+git add Resources/Info.plist Casks/pwe-mac-monitor.rb
 git commit -q -m "Release $VERSION"
 git tag -a "v$VERSION" -m "PWE Monitor $VERSION"
 git push -q origin main
