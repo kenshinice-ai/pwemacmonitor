@@ -30,7 +30,13 @@
 "control.every" = "每";
 "control.settings" = "设置";
 "error.hardware" = "无法读取硬件数据 —— PWE Monitor 需要 Apple 芯片的 Mac。";
-"error.login" = "无法设置开机启动 —— 请先把 App 移到「应用程序」再试。";
+"login.off.title" = "开机启动在「系统设置」里被关掉了";
+"login.off.body" = "macOS 只让你自己把它打开。请到「系统设置 › 通用 › 登录项」，打开 PWE Monitor。";
+"login.move.title" = "请先把 PWE Monitor 移到「应用程序」文件夹";
+"login.move.body" = "这份 App 所在的位置，macOS 不接受它开机启动。请在「访达」里把它移到「应用程序」，从那里打开，再开一次这个开关。";
+"login.failed.title" = "macOS 没有改动开机启动";
+"login.failed.body" = "你可以自己设置：「系统设置 › 通用 › 登录项」。";
+"login.openSettings" = "打开登录项设置";
 "fmt.atLeast" = "%@以上";
 "fmt.dur.m" = "%d 分钟";
 "fmt.dur.s" = "%d 秒";

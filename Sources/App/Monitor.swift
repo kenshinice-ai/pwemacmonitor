@@ -1,7 +1,6 @@
 import Foundation
 import Combine
 import AppKit
-import ServiceManagement
 
 enum MenuBarMode: String, CaseIterable, Identifiable {
     case icon, compact, full
@@ -15,16 +14,14 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// The two conditions worth putting a banner on the panel for. Held as a case rather than as a
+/// The one condition worth putting a banner on the panel for. Held as a case rather than as a
 /// finished sentence so that switching language re-renders the text that is already on screen.
 enum AppError {
-    case noAppleSilicon, launchAtLogin
+    case noAppleSilicon
     var message: String {
         switch self {
         case .noAppleSilicon:
             return L("error.hardware", "Hardware sources unavailable — PWE Monitor needs an Apple Silicon Mac.")
-        case .launchAtLogin:
-            return L("error.login", "Could not set launch at login — move the app to /Applications and try again.")
         }
     }
 }
@@ -99,7 +96,10 @@ final class Monitor: ObservableObject {
     func toggle(_ card: PanelCard) {
         if hiddenCards.contains(card) { hiddenCards.remove(card) } else { hiddenCards.insert(card) }
     }
-    @Published var launchAtLogin: Bool { didSet { applyLaunchAtLogin() } }
+    /// What macOS last said, for the menu's tick. Nothing hangs off this property: until 1.9.1 its
+    /// observer made the change, and a refusal was handled by assigning to it again, from inside
+    /// that observer's own call — so every refusal asked macOS again, without end.
+    private(set) var launchAtLogin: Bool
     @Published var language: Language {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }
     }
@@ -143,7 +143,7 @@ final class Monitor: ObservableObject {
         menuBarMode = MenuBarMode(rawValue: defaults.string(forKey: "menuBarMode") ?? "") ?? .full
         showSensors = defaults.bool(forKey: "showSensors")
         hiddenCards = Monitor.storedHiddenCards()
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        launchAtLogin = LoginItem.isOn
         // Through a local: the compiler will not let `Loc` read back `self.language` until every
         // stored property is up, and the string tables have to be pointed at the right language
         // before anything below builds a label out of them.
@@ -333,15 +333,13 @@ final class Monitor: ObservableObject {
         history[k] = a
     }
 
-    private func applyLaunchAtLogin() {
-        do {
-            if launchAtLogin { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            error = nil
-        } catch {
-            // Most often this is an app running from a location LaunchServices will not register,
-            // such as iCloud Drive or a quarantined download.
-            launchAtLogin = SMAppService.mainApp.status == .enabled
-            self.error = .launchAtLogin
-        }
+    /// System Settings can change it while the app runs, so it is read again each time a menu opens.
+    func refreshLaunchAtLogin() { launchAtLogin = LoginItem.isOn }
+
+    @discardableResult
+    func setLaunchAtLogin(_ on: Bool) -> (outcome: LoginItemOutcome, error: String?) {
+        let result = LoginItem.set(on)
+        refreshLaunchAtLogin()
+        return result
     }
 }

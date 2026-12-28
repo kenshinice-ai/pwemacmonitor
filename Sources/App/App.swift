@@ -61,19 +61,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Task { @MainActor in self?.refreshIcon() }
         }
         refreshIcon()
-        if !CommandLine.arguments.contains("--snapshot"), !CommandLine.arguments.contains("--popover-test"),
-           !CommandLine.arguments.contains("--wing-states"), !CommandLine.arguments.contains("--bench-icon"),
-           !CommandLine.arguments.contains("--updatecheck") {
+        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        if !checking {
             Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
         // After the interface is up, and only in an ordinary run: a screenshot or a self-check
         // must not depend on what a server says today. Does nothing on the network unless the
         // reader turned updates on.
-        if ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck"]
-            .allSatisfy({ !CommandLine.arguments.contains($0) }) {
-            Updater.shared.start()
-        }
+        if !checking { Updater.shared.start() }
+        if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
@@ -101,6 +98,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 }
             }
         }
+    }
+
+    /// Runs that draw or measure something and quit. They ask nobody anything.
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
+
+    /// `--login-test`: the menu's switch, on, off, and off again with nothing left to remove. The
+    /// last one is what 1.9.1 could not survive: macOS refuses it, and the refusal asked again.
+    /// Puts the switch back as it was. Prints what macOS answered, and passes when each change
+    /// ends with the switch showing what macOS says.
+    private func runLoginTest() -> Int32 {
+        let before = monitor.launchAtLogin
+        var ok = true
+        for (step, want) in [("on", true), ("off", false), ("off again", false)] {
+            let r = monitor.setLaunchAtLogin(want)
+            ok = ok && monitor.launchAtLogin == LoginItem.isOn && (want || !monitor.launchAtLogin)
+            print("  \(step): \(r.outcome) · switch \(monitor.launchAtLogin ? "on" : "off") · \(r.error ?? "no error")")
+        }
+        if before { monitor.setLaunchAtLogin(true) }
+        print("login: \(ok ? "ok" : "THE SWITCH AND macOS DISAGREE")")
+        return ok ? 0 : 1
     }
 
     /// Reproduces what the user actually sees: an NSPopover takes its size from the content view
@@ -308,6 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.setSubmenu(sections, for: menu.addItem(withTitle: L("menu.sections", "Panel Sections"), action: nil, keyEquivalent: ""))
 
         menu.addItem(.separator())
+        monitor.refreshLaunchAtLogin()
         let login = menu.addItem(withTitle: L("menu.login", "Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         login.state = monitor.launchAtLogin ? .on : .off
         login.target = self
@@ -378,7 +396,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func openRepository() { NSWorkspace.shared.open(Install.repositoryURL) }
     @objc private func openSupport() { NSWorkspace.shared.open(Install.supportURL) }
-    @objc private func toggleLaunchAtLogin() { monitor.launchAtLogin.toggle() }
+    @objc private func toggleLaunchAtLogin() {
+        LoginItem.explain(monitor.setLaunchAtLogin(!monitor.launchAtLogin).outcome)
+    }
     @objc private func setMode(_ item: NSMenuItem) {
         if let r = item.representedObject as? String, let m = MenuBarMode(rawValue: r) { monitor.menuBarMode = m }
     }

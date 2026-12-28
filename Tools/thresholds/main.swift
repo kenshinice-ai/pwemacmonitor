@@ -411,6 +411,19 @@ require(pick("", ["en0", "bridge0"], [:]) == "en0", "a bridge is named only when
 require(pick("", ["bridge0"], [:]) == "bridge0", "a Mac whose only network is the Thunderbolt bridge still shows its address")
 print("  wrap, reset, link filter and the choice of link all hold")
 
+// ── launch at login: what macOS says after the call, not what the call threw ──
+func login(_ wanted: Bool, on: Bool, approval: Bool = false, home: Bool = true, _ error: String? = nil) -> LoginItemOutcome {
+    .judge(wanted: wanted, enabled: on, needsApproval: approval, inApplications: home, error: error)
+}
+require(login(true, on: true) == .done(on: true) && login(false, on: false) == .done(on: false), "a change that took is done")
+require(login(false, on: false, "Job not found") == .done(on: false), "turning off what was already off is what was asked for, whatever was thrown")
+require(login(false, on: false, approval: true) == .done(on: false), "held off in System Settings is off")
+require(login(true, on: false, approval: true, "denied") == .turnedOffInSettings, "switched off in System Settings: only the reader can switch it back")
+require(login(true, on: false, approval: true, home: false) == .turnedOffInSettings, "…and that is the reason named, wherever the app is")
+require(login(true, on: false, home: false, "x") == .notInApplications, "a copy macOS will not start from where it is")
+require(login(true, on: false, "x") == .refused("x") && login(false, on: true, "y") == .refused("y"), "anything else is macOS's own reason, passed on")
+print("  launch at login: five ways it can end, each named")
+
 print(bad == 0 ? "✓ \(checked) assertions, magnitudes capped and verdicts intact"
                : "✗ \(bad) failures out of \(checked)")
 exit(bad == 0 ? 0 : 1)
