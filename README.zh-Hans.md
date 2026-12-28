@@ -150,8 +150,8 @@ pwestudio.site 取一次更新清单，有新版本就自动下载，在你退�
 没有 macOS 版本，没有硬件信息，没有任何标识。只有带 PWE 更新签名和我们
 Developer ID 的版本才会被安装。
 
-如果你是用 Homebrew 装的，可以让 App 自己更新，也可以继续用 Homebrew —— cask 标了
-`auto_updates`，所以普通的 `brew upgrade` 会把它留给 App 自己：
+如果你是用 Homebrew 装的，可以让 App 自己更新，也可以继续用 Homebrew —— 普通的
+`brew upgrade` 会比较 App 自己的版本，只替换比 cask 旧的那份（Homebrew 6.0.0 起）。想现在就让 Homebrew 来更新：
 
 ```bash
 brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor

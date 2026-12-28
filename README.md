@@ -174,8 +174,9 @@ version downloads by itself, and it installs when you quit the app. It is off un
 on, and until then the app makes no request at all. A check is one request, and what it says
 about itself is the app's name and version — no macOS version, no hardware, no identifier. A version installs only if it carries PWE's update signature and our Developer ID.
 
-If you installed with Homebrew, either let the app update itself or use Homebrew — the cask is
-marked `auto_updates`, so a plain `brew upgrade` leaves the app to itself:
+If you installed with Homebrew, either let the app update itself or use Homebrew — a plain
+`brew upgrade` compares the app's own version, and replaces only a copy older than the cask
+(Homebrew 6.0.0 on). To let Homebrew do it now:
 
 ```bash
 brew upgrade --cask --greedy kenshinice-ai/tap/pwe-mac-monitor
