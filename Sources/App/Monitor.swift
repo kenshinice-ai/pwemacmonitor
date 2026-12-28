@@ -62,6 +62,9 @@ final class Monitor: ObservableObject {
     private(set) var sensorList: [Sensor] = []
     private(set) var history: [String: [Double]] = ["cpu": [], "gpu": [], "power": [], "temp": [], "mem": [],
                                                     "netIn": [], "netOut": []]
+    /// When each point of `history` was taken: one list, because every series gains its point in
+    /// the same sample.
+    private(set) var historyTimes: [Double] = []
     @Published private(set) var revision = 0
     @Published private(set) var error: AppError?
 
@@ -71,7 +74,7 @@ final class Monitor: ObservableObject {
     @Published var interval: Double {
         didSet {
             defaults.set(interval, forKey: "interval")
-            if interval != oldValue { history = history.mapValues { _ in [] } }
+            if interval != oldValue { history = history.mapValues { _ in [] }; historyTimes = [] }
             restart()
         }
     }
@@ -280,9 +283,8 @@ final class Monitor: ObservableObject {
         snap = s
         applyDemo()
         if !s.sensors.isEmpty { sensorList = s.sensors }
-        push("cpu", s.cpuUsage); push("gpu", s.gpuUsage); push("power", s.sysPower)
-        push("temp", s.cpuTempMax); push("mem", s.memory.usedRatio)
-        push("netIn", s.netInPerSec); push("netOut", s.netOutPerSec)
+        record(["cpu": s.cpuUsage, "gpu": s.gpuUsage, "power": s.sysPower, "temp": s.cpuTempMax,
+                "mem": s.memory.usedRatio, "netIn": s.netInPerSec, "netOut": s.netOutPerSec], at: s.clock)
         onUpdate?()                 // the menu-bar glyph always refreshes
         if isOpen { bump() }        // the dashboard only when someone is looking
     }
@@ -330,11 +332,16 @@ final class Monitor: ObservableObject {
         }
     }
 
-    private func push(_ k: String, _ v: Double) {
-        var a = history[k] ?? []
-        a.append(v)
-        if a.count > Theme.historyLength { a.removeFirst(a.count - Theme.historyLength) }
-        history[k] = a
+    private func record(_ point: [String: Double], at time: Double) {
+        historyTimes.append(time)
+        let old = Curve.expired(historyTimes, step: interval, slots: Theme.historyLength)
+        historyTimes.removeFirst(old)
+        for (key, value) in point {
+            var a = history[key] ?? []
+            a.append(value)
+            a.removeFirst(min(old, a.count))
+            history[key] = a
+        }
     }
 
     /// System Settings can change it while the app runs, so it is read again each time a menu opens.

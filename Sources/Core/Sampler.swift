@@ -289,6 +289,9 @@ struct Sensor: Identifiable {
 struct Snapshot {
     var time = Date()
     var interval = 2.0
+    /// Seconds on a clock that keeps running while the Mac sleeps and that nobody can set, for
+    /// placing this sample on a curve. `uptime` stops during sleep; `time` jumps when corrected.
+    var clock = 0.0
 
     // CPU
     var cpuUsage = 0.0, cpuActive = 0.0          // 0–1 (frequency-scaled, and raw active)
@@ -826,6 +829,7 @@ final class Sampler {
         var s = Snapshot()
         s.interval = interval
         s.uptime = ProcessInfo.processInfo.systemUptime
+        s.clock = Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9
         var la = [Double](repeating: 0, count: 3); getloadavg(&la, 3); s.loadAvg = (la[0], la[1], la[2])
 
         if let ioreport, let sample = ioreport.sampleSincePrevious() {

@@ -453,6 +453,22 @@ require(ledger.update(answered: []) == Set(Channel.allCases), "the third one doe
 require(ledger.update(answered: Set(Channel.allCases)).isEmpty, "…and one answer brings it back")
 print("  unread channels: named, never counted as calm, and not on one missed sample")
 
+// ── curves are placed by time, and a hole is a hole ──
+let steady = (0..<89).map { 100 + Double($0) * 2 }
+require(Curve.expired(steady, step: 2, slots: 89) == 0 && Curve.runs(steady, step: 2) == [0..<89], "an unbroken run keeps every point and draws one line")
+require(Curve.x(steady, step: 2, slots: 89).first == 0 && Curve.x(steady, step: 2, slots: 89).last == 1, "…from edge to edge")
+let jitter = steady.enumerated().map { $1 + ($0 % 2 == 0 ? 0 : 0.2) }
+require(Curve.runs(jitter, step: 2).count == 1, "a timer a tenth late is not a hole")
+let nap = (0..<20).map { 100 + Double($0) * 2 } + (0..<20).map { 200 + Double($0) * 2 }
+require(Curve.runs(nap, step: 2) == [0..<20, 20..<40], "a minute asleep breaks the line")
+let napX = Curve.x(nap, step: 2, slots: 89)
+require(napX[20] - napX[19] > 0.3, "…and the hole is as wide as the time that passed, got \(napX[20] - napX[19])")
+let long = steady + [steady.last! + 300]
+require(Curve.expired(long, step: 2, slots: 89) == 89, "after five minutes asleep nothing older than the window is left")
+require(Curve.expired(steady + [steady.last! + 2], step: 2, slots: 89) == 1, "one in, one out")
+require(Curve.expired([], step: 2, slots: 89) == 0 && Curve.runs([], step: 2).isEmpty && Curve.x([], step: 2, slots: 89).isEmpty, "nothing in, nothing out")
+print("  curves: steady, late, asleep for a minute, asleep past the window")
+
 print(bad == 0 ? "✓ \(checked) assertions, magnitudes capped and verdicts intact"
                : "✗ \(bad) failures out of \(checked)")
 exit(bad == 0 ? 0 : 1)
