@@ -199,6 +199,10 @@ enum Install {
                     failure.runModal()
                     return
                 }
+                // A copy that was already running from Applications is the one just put in the Trash.
+                // It would stay in the menu bar beside the new one until the next login.
+                let mine = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                for other in mine where other.processIdentifier != app?.processIdentifier && other != .current { other.terminate() }
                 if !isOnReadOnlyVolume { try? FileManager.default.trashItem(at: old, resultingItemURL: nil) }
                 NSApp.terminate(nil)
             }
