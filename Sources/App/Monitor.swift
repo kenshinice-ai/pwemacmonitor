@@ -96,9 +96,11 @@ final class Monitor: ObservableObject {
     func toggle(_ card: PanelCard) {
         if hiddenCards.contains(card) { hiddenCards.remove(card) } else { hiddenCards.insert(card) }
     }
-    /// What macOS last said, for the menu's tick. Nothing hangs off this property: until 1.9.1 its
-    /// observer made the change, and a refusal was handled by assigning to it again, from inside
-    /// that observer's own call — so every refusal asked macOS again, without end.
+    /// What macOS last said, for the menu's tick. Nothing hangs off this property. In 1.9.1 its
+    /// observer made the change, and a refusal was handled by assigning to it again, which ran the
+    /// observer again: a loop for as long as macOS kept refusing. Removing an app that is not
+    /// registered is documented to be refused; macOS 15 accepts it (`--login-test`, 2026-12-29),
+    /// so there the loop ends after one turn.
     private(set) var launchAtLogin: Bool
     @Published var language: Language {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }

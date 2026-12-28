@@ -104,19 +104,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Runs that draw or measure something and quit. They ask nobody anything.
     private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
 
-    /// `--login-test`: the menu's switch, on, off, and off again with nothing left to remove. The
-    /// last one is what macOS may refuse, and in 1.9.1 a refusal asked again.
+    /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
+    /// with nothing left to remove. The first and the last are the ones macOS may refuse.
     /// Puts the switch back as it was. Prints what macOS answered, and passes when each change
     /// ends with the switch showing what macOS says.
     private func runLoginTest() -> Int32 {
         let before = monitor.launchAtLogin
         var ok = true
-        for (step, want) in [("on", true), ("off", false), ("off again", false)] {
+        for (step, want) in [("off at first", false), ("on", true), ("off", false), ("off again", false)] {
             let r = monitor.setLaunchAtLogin(want)
             ok = ok && monitor.launchAtLogin == LoginItem.isOn && (want || !monitor.launchAtLogin)
             print("  \(step): \(r.outcome) · switch \(monitor.launchAtLogin ? "on" : "off") · \(r.error ?? "no error")")
         }
-        if before { monitor.setLaunchAtLogin(true) }
+        if before != monitor.launchAtLogin { monitor.setLaunchAtLogin(before) }
         print("login: \(ok ? "ok" : "THE SWITCH AND macOS DISAGREE")")
         return ok ? 0 : 1
     }
