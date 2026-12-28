@@ -21,9 +21,9 @@ cask "pwe-mac-monitor" do
   desc "Menu-bar hardware monitor for Apple Silicon Macs"
   homepage "https://github.com/kenshinice-ai/pwemacmonitor"
 
-  # From 1.9 the app updates itself with Sparkle once its "Update Automatically" is on. Without
-  # this, `brew upgrade` and the app would each replace the other's copy and Homebrew's record of
-  # the version would be wrong. With it, `brew upgrade` leaves the app alone unless --greedy.
+  # From 1.9 the app updates itself with Sparkle once its "Update Automatically" is on. With this,
+  # `brew upgrade` compares the app's own version and replaces only a copy older than this cask
+  # (Homebrew 6.0.0).
   auto_updates true
   depends_on macos: :sonoma
   depends_on arch: :arm64
