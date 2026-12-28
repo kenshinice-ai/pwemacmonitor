@@ -639,9 +639,13 @@ enum CLI {
         print("── Counters")
         channels(compact: true)
         Sampler.remembersWitness = false
+        let started = DispatchTime.now().uptimeNanoseconds
         guard let sampler = Sampler() else { print("Hardware sources unavailable (Apple Silicon required)"); exit(1) }
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6
         let soc = sampler.soc
         print("Model         \(soc.macModel)")
+        // Not quite the app's own figure: `channels` above has opened the same sources once already.
+        print(String(format: "Sources       opened in %.0f ms", ms))
 
         func note(_ text: String) { FileHandle.standardError.write((text + "\n").data(using: .utf8)!) }
         note("Reading for \(samples) s. For the GPU witness, give the GPU some work meanwhile (a video, a game, a render).")
