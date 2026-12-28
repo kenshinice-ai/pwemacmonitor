@@ -3,6 +3,7 @@
 "a11y.allCalm" = "All five channels calm.";
 "a11y.band" = "%1$@, %2$d percent of the way to its limit";
 "a11y.channel" = "%1$@ %2$@, %3$d percent of the way to its limit";
+"a11y.copied" = "Diagnostics copied";
 "a11y.figure" = "%1$@ %2$@, %3$@";
 "a11y.joiner" = ". ";
 "a11y.reading" = "%1$@, %2$@";
@@ -89,6 +90,8 @@
 "menu.open" = "Open Dashboard";
 "menu.quit" = "Quit PWE Monitor";
 "menu.refresh" = "Refresh Every";
+"menu.report" = "Save a Report…";
+"menu.reportRunning" = "Writing the Report…";
 "menu.sections" = "Panel Sections";
 "menu.sensors" = "All Sensors";
 "menu.source" = "Source Code on GitHub";
@@ -113,6 +116,9 @@
 "rename.keep" = "Keep Both";
 "rename.title" = "An older copy called PWE MAC MONITOR is still installed.";
 "rename.trash" = "Move Old Copy to Trash";
+"report.failed" = "Could not save the report";
+"report.failedBody" = "This Mac gave the report no readings. Copy Diagnostics still copies what the panel shows.";
+"report.message" = "Takes about 45 seconds. It holds this Mac's chip, sensors and readings: no names, no files, no address.";
 "row.address" = "Address";
 "row.app" = "App";
 "row.battery" = "Battery";

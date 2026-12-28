@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private var appearanceObserver: NSKeyValueObservation?
     private var iconSpoken = ""
+    /// While this is ahead, the wing's place holds a tick: something was copied.
+    private var tickUntil = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Before anything here writes a setting: an empty domain is a Mac that has not run it yet.
@@ -257,6 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode,
                                     powerEnvelope: Snapshot.powerEnvelope(monitor.powerClass), dark: dark)
+        if tickUntil > Date(), let glyph = b.image { b.image = StatusIcon.ticked(glyph, dark: dark) }
         let s = monitor.snap
         // The button is a picture, so this sentence is all VoiceOver has of it. Set when it
         // changes, not with every sample.
@@ -409,6 +412,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         activity.target = self
         let copy = menu.addItem(withTitle: L("menu.copy", "Copy Diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "")
         copy.target = self
+        // No action while one is being written, which is what greys an item out.
+        let saving = ReportFile.shared.isRunning
+        let report = menu.addItem(withTitle: saving ? L("menu.reportRunning", "Writing the Report…") : L("menu.report", "Save a Report…"),
+                                  action: saving ? nil : #selector(saveReport), keyEquivalent: "")
+        report.target = self
 
         menu.addItem(.separator())
         // Two items, because they answer two different questions. The first is "is there a
@@ -493,7 +501,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             + CLI.summary(monitor.snap, soc: soc)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+        // The menu has closed and nothing else would show that anything happened.
+        tickUntil = Date().addingTimeInterval(1.2)
+        refreshIcon()
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: L("a11y.copied", "Diagnostics copied"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self] in self?.refreshIcon() }
     }
+
+    @objc private func saveReport() { ReportFile.shared.save() }
 
     func popoverDidClose(_ notification: Notification) { monitor.isOpen = ownWindow != nil }
     func popoverDidShow(_ notification: Notification) { monitor.isOpen = true }

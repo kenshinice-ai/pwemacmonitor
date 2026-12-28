@@ -10,6 +10,19 @@ import AppKit
 /// prototype showed five tints there collapse into a mottled smear that reports "something" without
 /// reporting what. Per-feather detail lives in the panel; see `docs/wing-states.md`.
 enum StatusIcon {
+    /// A tick in the middle of the space `glyph` takes, so nothing beside it moves.
+    static func ticked(_ glyph: NSImage, dark: Bool) -> NSImage {
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+            .applying(.init(paletteColors: [dark ? .white : .black]))
+        guard let tick = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return glyph }
+        return NSImage(size: glyph.size, flipped: false) { r in
+            tick.draw(in: NSRect(x: r.midX - tick.size.width / 2, y: r.midY - tick.size.height / 2,
+                                 width: tick.size.width, height: tick.size.height))
+            return true
+        }
+    }
+
     static let height: CGFloat = 22
     private static let wingHeight: CGFloat = 11.5   // 18.6 pt wide — the standard's 24 px minimum at 2x
     private static var wingWidth: CGFloat { wingHeight * BrandMark.aspect }

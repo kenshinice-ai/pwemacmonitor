@@ -176,3 +176,9 @@
 "help.unread" = "这个通道什么都没读到，这根羽毛不代表平稳。";
 "hero.powerRails" = "电源轨合计";
 "hero.railsHelp" = "这台 Mac 没有给出整机功耗，这里是各条计算电源轨相加。屏幕、接口和其余部分不在里面。";
+"menu.report" = "存一份报告…";
+"menu.reportRunning" = "正在写报告…";
+"report.message" = "大约要 45 秒。里面是这台 Mac 的芯片、传感器和读数：没有姓名，没有文件，没有网络地址。";
+"report.failed" = "没能存下报告";
+"report.failedBody" = "这台 Mac 没给出读数。「复制诊断信息」仍然可以复制面板上的内容。";
+"a11y.copied" = "已复制诊断信息";
