@@ -774,7 +774,10 @@ private struct ControlBar: View {
                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, Theme.s1)
             Spacer(minLength: 0)
+            // Its own width, said here: SwiftUI stretches a wrapped NSView into any space going, and
+            // shared this row's with the Spacer, which left the icon 50 pt short of the edge.
             SettingsButton(dark: dark) { view in monitor.presentMenu?(view) }
+                .frame(width: 26, height: 20)
         }
         .padding(.horizontal, Theme.s4).padding(.vertical, Theme.s2)
     }
