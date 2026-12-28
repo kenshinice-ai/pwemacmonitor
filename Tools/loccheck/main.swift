@@ -115,6 +115,23 @@ if !mismatched.isEmpty {
         + mismatched.joined(separator: "\n"))
 }
 
+// Chinese takes full-width punctuation. A half-width comma sits tight against the next character
+// and reads as a slip; eleven strings had one before 1.9.2. Half-width stays only inside Latin
+// text: after a letter or digit, and before another one, a space or a slash.
+func isLatin(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber) }
+let halfWidth = zh.compactMap { key, value -> String? in
+    let c = Array(value)
+    let bad = c.indices.contains { i in
+        guard ",;:?!".contains(c[i]) else { return false }
+        guard i > 0, i + 1 < c.count, isLatin(c[i - 1]) else { return true }
+        return !(isLatin(c[i + 1]) || c[i + 1] == " " || c[i + 1] == "/")
+    }
+    return bad ? "    \(key)  \"\(value)\"" : nil
+}.sorted()
+if !halfWidth.isEmpty {
+    problems.append("· \(halfWidth.count) zh-Hans string(s) with half-width punctuation:\n" + halfWidth.joined(separator: "\n"))
+}
+
 if problems.isEmpty {
     print("✓ loccheck — \(english.count) keys, en + zh-Hans complete")
     exit(0)

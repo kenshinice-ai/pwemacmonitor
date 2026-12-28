@@ -262,7 +262,7 @@ struct DashboardView: View {
     private func fanRow(_ f: FanMetric) -> some View {
         VStack(spacing: 3) {
             HStack(spacing: 4) {
-                Text(f.id).font(Theme.ui(10)).foregroundStyle(Theme.muted(dark))
+                Text(f.name).font(Theme.ui(10)).foregroundStyle(Theme.muted(dark))
                 Spacer(minLength: 0)
                 Text(f.rpm == 0 ? L("value.idle", "idle") : "\(f.rpm) rpm").font(Theme.number(10, 600))
             }

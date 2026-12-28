@@ -114,6 +114,7 @@
 "row.cpuAvg" = "CPU avg";
 "row.cpuMax" = "CPU max";
 "row.down" = "Down";
+"row.fan" = "Fan %d";
 "row.flow" = "Flow";
 "row.health" = "Health";
 "row.load" = "Load";
