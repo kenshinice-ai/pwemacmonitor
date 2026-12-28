@@ -183,3 +183,5 @@
 "report.failedBody" = "这台 Mac 没给出读数。「复制诊断信息」仍然可以复制面板上的内容。";
 "a11y.copied" = "已复制诊断信息";
 "panel.below" = "下面还有：%@";
+"updates.ask.title" = "让 PWE Monitor 自己保持最新？";
+"updates.ask.later" = "以后随时可以在设置菜单里改。";

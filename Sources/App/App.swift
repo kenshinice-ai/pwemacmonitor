@@ -80,7 +80,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // bar the wing may not be drawn at all. Not from a copy that is about to hand over to the
         // one in Applications; that one will do it.
         if !checking, !moving, Install.takeFirstPanel() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.showPanel() }
+            // A timer, not the main queue: an alert run from a main-queue block holds every other
+            // one, and the wing would stop for as long as the question stood.
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    self.askAboutUpdates()
+                    self.showPanel()
+                }
+            }
         }
         if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
@@ -288,6 +295,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// Asked once, on the first launch, before the panel opens. Nothing is requested from anywhere
+    /// until the answer is yes, and "Not Now" leaves the switch where it always was: off, in the
+    /// menu. A Mac that already ran an earlier version is not asked.
+    private func askAboutUpdates() {
+        guard Updater.isBuilt, !Updater.shared.automaticallyChecks else { return }
+        let alert = NSAlert()
+        alert.messageText = L("updates.ask.title", "Keep PWE Monitor up to date by itself?")
+        alert.informativeText = L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request names this app and its version: no macOS version, no hardware, no identifier. Only a version signed by PWE is installed.")
+            + "\n\n" + L("updates.ask.later", "You can change this at any time in the settings menu.")
+        alert.addButton(withTitle: L("menu.updatesAuto", "Update Automatically"))
+        alert.addButton(withTitle: L("install.notNow", "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { Updater.shared.automaticallyChecks = true }
     }
 
     /// The app was opened again while it runs: from Finder, Spotlight or Launchpad. Someone who

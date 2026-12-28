@@ -170,8 +170,8 @@ The cask source lives in [`Casks/pwe-mac-monitor.rb`](Casks/pwe-mac-monitor.rb) 
 
 From 1.9 the app can update itself. Right-click the wing and choose **Check for Updates…**, or
 turn on **Update Automatically**: once a day it fetches the update list from pwestudio.site, a new
-version downloads by itself, and it installs when you quit the app. It is off until you turn it
-on, and until then the app makes no request at all. A check is one request, and what it says
+version downloads by itself, and it installs when you quit the app. The app asks once, on its first launch;
+until you say yes there or turn it on in the menu, it makes no request at all. A check is one request, and what it says
 about itself is the app's name and version — no macOS version, no hardware, no identifier. A version installs only if it carries PWE's update signature and our Developer ID.
 
 If you installed with Homebrew, either let the app update itself or use Homebrew — a plain
