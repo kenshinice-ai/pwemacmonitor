@@ -32,7 +32,7 @@ struct DashboardView: View {
         if let override = ProcessInfo.processInfo.environment["PWEMON_MAX_BODY"], let v = Double(override) {
             return CGFloat(v)
         }
-        return max(320, (NSScreen.main?.visibleFrame.height ?? 900) - 190 - (Updater.shared.pending == nil ? 0 : UpdateRow.height))
+        return max(320, (monitor.screenHeight ?? NSScreen.main?.visibleFrame.height ?? 900) - 190 - (Updater.shared.pending == nil ? 0 : UpdateRow.height))
     }
 
     var body: some View {

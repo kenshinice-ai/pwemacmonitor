@@ -283,6 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func openPopover() {
         guard let b = statusItem.button else { return }
         ownWindow?.close()              // one panel at a time
+        monitor.screenHeight = b.window?.screen?.visibleFrame.height
         monitor.isOpen = true
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
@@ -311,6 +312,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private var ownWindow: NSWindow?
     private func openPanelInWindow() {
+        if ownWindow == nil { monitor.screenHeight = NSScreen.main?.visibleFrame.height }
         let window = ownWindow ?? {
             let host = NSHostingController(rootView: DashboardView(monitor: monitor))
             host.sizingOptions = [.preferredContentSize]

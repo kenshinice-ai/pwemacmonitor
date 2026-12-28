@@ -104,6 +104,10 @@ final class Monitor: ObservableObject {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }
     }
 
+    /// Usable height of the screen the panel is about to open on, set just before it does. With two
+    /// displays `NSScreen.main` is the one with the keyboard, not the one with the wing.
+    @Published var screenHeight: CGFloat?
+
     /// Set by the app delegate when the popover opens or closes.
     var isOpen = false {
         didSet {
