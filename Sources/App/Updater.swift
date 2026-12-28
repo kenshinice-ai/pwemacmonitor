@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import os
 #if canImport(Sparkle)
 import Sparkle
@@ -66,12 +67,13 @@ enum UpdateFeed {
 /// stub that never checks and the menu leaves the two update items out. `Tools/release.sh`
 /// refuses to ship such a build.
 @MainActor
-final class Updater: NSObject {
+final class Updater: NSObject, ObservableObject {
     static let shared = Updater()
 
     /// A version waiting for the reader: found by a scheduled check, or downloaded and due to
-    /// install on quit.
-    private(set) var pending: String?
+    /// install on quit. `PWEMON_PENDING=1.10` draws the panel with one waiting, for screenshots and
+    /// for checking the layout; nothing is installed by it.
+    @Published private(set) var pending: String? = ProcessInfo.processInfo.environment["PWEMON_PENDING"]
 
     private let log = Logger(subsystem: "au.com.pwe.macmonitor", category: "updates")
 

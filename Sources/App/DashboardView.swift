@@ -32,7 +32,7 @@ struct DashboardView: View {
         if let override = ProcessInfo.processInfo.environment["PWEMON_MAX_BODY"], let v = Double(override) {
             return CGFloat(v)
         }
-        return max(320, (NSScreen.main?.visibleFrame.height ?? 900) - 190)
+        return max(320, (NSScreen.main?.visibleFrame.height ?? 900) - 190 - (Updater.shared.pending == nil ? 0 : UpdateRow.height))
     }
 
     var body: some View {
@@ -82,6 +82,7 @@ struct DashboardView: View {
             .frame(maxHeight: maxBodyHeight)
             .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(Theme.stroke(dark))
+            UpdateRow(updater: Updater.shared, dark: dark)
             ControlBar(monitor: monitor, dark: dark)
         }
         .frame(width: Theme.width)
@@ -730,6 +731,38 @@ private struct ChannelLegend: View {
                                              c.band.word, Int((c.fill * 100).rounded())))
                 .help(c.unread && c.band == .calm ? L("help.unread", "Nothing was read for this channel, so its feather says nothing.") : "")
             }
+        }
+    }
+}
+
+/// A new version, said where it is seen. Until 1.10 only the settings menu knew, and nothing on
+/// screen said to open it. There only while a version waits, so the panel's height changes with
+/// that and not with a sample.
+private struct UpdateRow: View {
+    static let height: CGFloat = 29
+    @ObservedObject var updater: Updater
+    let dark: Bool
+
+    var body: some View {
+        if let version = updater.pending {
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
+                Updater.shared.checkNow()
+            } label: {
+                HStack(spacing: Theme.s1) {
+                    Image(systemName: "arrow.down.circle").font(.system(size: 11, weight: .medium))
+                    Text(String(format: L("menu.updateReady", "Install Version %@…"), version)).font(Theme.ui(10.5, 600))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.accent(dark))
+                .padding(.horizontal, Theme.s4)
+                .frame(height: UpdateRow.height - 1)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .focusEffectDisabled()
+            Divider().overlay(Theme.stroke(dark))
         }
     }
 }

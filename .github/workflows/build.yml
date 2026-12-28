@@ -114,6 +114,8 @@ jobs:
             run "$BIN" --snapshot "build/shots/$lang" --demo -language "$lang"
             PWEMON_MAX_BODY=560 run "$BIN" --snapshot "build/shots/$lang-short" --demo -language "$lang"
           done
+          mkdir -p build/shots/update-waiting
+          PWEMON_PENDING=1.10 run "$BIN" --snapshot build/shots/update-waiting --demo -language zh-Hans
           run "$BIN" --popover-test
           run "$BIN" --login-test
 
