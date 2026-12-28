@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" role="img" aria-labelledby="t d" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',system-ui,sans-serif">
+<title id="t">app 怎么搭起来的，问题在哪一层</title>
+<desc id="d">从系统接口到采样、判定、界面、更新和发版五层，标出每层的审计编号。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B03A24"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6B4F"/></marker></defs>
+<rect width="1200" height="860" fill="#F7F5F2"/>
+<text x="40" y="54" font-size="28" fill="#0E1729" font-weight="700" text-anchor="start">app 怎么搭起来的，问题在哪一层</text>
+<text x="40" y="84" font-size="16" fill="#5B6472" font-weight="400" text-anchor="start">读数从左往右走。标签是 audit.md 里的编号；只涉及文档和代码整理的 O10、O11、U12 没画。</text>
+<rect x="40" y="103" width="16" height="16" rx="4" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="64" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">高：闪退或用不了</text>
+<rect x="204" y="103" width="16" height="16" rx="4" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="228" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">中：误导、浪费或挡住一部分人</text>
+<rect x="452" y="103" width="16" height="16" rx="4" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="476" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">低：小毛病</text>
+<text x="150.0" y="162" font-size="18" fill="#0E1729" font-weight="700" text-anchor="middle">macOS</text>
+<text x="150.0" y="184" font-size="14" fill="#5B6472" font-weight="400" text-anchor="middle">系统给的数</text>
+<text x="445.0" y="162" font-size="18" fill="#0E1729" font-weight="700" text-anchor="middle">Sources/Core</text>
+<text x="445.0" y="184" font-size="14" fill="#5B6472" font-weight="400" text-anchor="middle">采样和判定</text>
+<text x="765.0" y="162" font-size="18" fill="#0E1729" font-weight="700" text-anchor="middle">Sources/App</text>
+<text x="765.0" y="184" font-size="14" fill="#5B6472" font-weight="400" text-anchor="middle">界面和开关</text>
+<text x="1055.0" y="162" font-size="18" fill="#0E1729" font-weight="700" text-anchor="middle">用户看到的</text>
+<rect x="40" y="204" width="220" height="74" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="236" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">IOReport</text>
+<text x="60" y="260" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">频率、占用、功耗</text>
+<rect x="40" y="296" width="220" height="74" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="328" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">SMC</text>
+<text x="60" y="352" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">温度、风扇、整机功耗</text>
+<rect x="40" y="388" width="220" height="74" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="420" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">IOHID</text>
+<text x="60" y="444" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">硬盘和电池温度</text>
+<rect x="40" y="480" width="220" height="74" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="512" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">Mach / IOKit</text>
+<text x="60" y="536" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">内存、网络、进程</text>
+<rect x="310" y="204" width="270" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="330" y="236" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">Sampler</text>
+<text x="330" y="262" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">每 1–5 秒采一次</text>
+<text x="330" y="283" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">查功耗从哪来、可不可信</text>
+<rect x="330" y="300" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="350.0" y="318.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O4</text>
+<rect x="376" y="300" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="396.0" y="318.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">O5</text>
+<rect x="422" y="300" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="442.0" y="318.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O8</text>
+<text x="330" y="352" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">熄屏照采 · 启动时查全部键</text>
+<rect x="310" y="390" width="270" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="330" y="422" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">判定规则</text>
+<text x="330" y="448" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">五个通道 → 平稳、偏高、临界</text>
+<text x="330" y="469" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">系统的判定才能变红</text>
+<rect x="330" y="486" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="350.0" y="504.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O2</text>
+<rect x="376" y="486" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="396.0" y="504.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O3</text>
+<text x="330" y="538" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">读不到也算平稳 · 芯片分级</text>
+<rect x="630" y="204" width="270" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="650" y="236" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">Monitor</text>
+<text x="650" y="262" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">保存设置、曲线</text>
+<text x="650" y="283" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">管开机启动</text>
+<rect x="650" y="300" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="670.0" y="318.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">O1</text>
+<rect x="696" y="300" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="716.0" y="318.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">O9</text>
+<text x="650" y="352" font-size="13" fill="#B03A24" font-weight="700" text-anchor="start">失败时无限调用自己</text>
+<rect x="630" y="390" width="270" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="650" y="422" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">菜单、面板、图标</text>
+<text x="650" y="448" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">羽翼、菜单、弹出面板</text>
+<text x="650" y="469" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">中文和英文</text>
+<rect x="650" y="486" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="670.0" y="504.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U2</text>
+<rect x="696" y="486" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="716.0" y="504.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U4</text>
+<rect x="742" y="486" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="762.0" y="504.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">U7</text>
+<rect x="788" y="486" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="808.0" y="504.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">U9</text>
+<text x="650" y="538" font-size="13" fill="#B03A24" font-weight="700" text-anchor="start">旁白按不动设置</text>
+<rect x="950" y="204" width="210" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="970" y="236" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">菜单栏</text>
+<text x="970" y="262" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">羽翼 9% 19 W 54°</text>
+<rect x="970" y="300" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="990.0" y="318.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U1</text>
+<rect x="1016" y="300" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="1036.0" y="318.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U6</text>
+<rect x="1062" y="300" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="1082.0" y="318.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">U8</text>
+<text x="970" y="352" font-size="13" fill="#B03A24" font-weight="700" text-anchor="start">被刘海挡住就没了</text>
+<rect x="950" y="390" width="210" height="166" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="970" y="422" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">面板</text>
+<text x="970" y="448" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">结论、各张卡、进程</text>
+<rect x="970" y="486" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="990.0" y="504.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U3</text>
+<rect x="1016" y="486" width="51" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="1041.5" y="504.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U11</text>
+<text x="970" y="538" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">小屏看不到最下面</text>
+<polyline points="262,380 306,380" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="582,287 626,287" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="582,473 626,473" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="902,287 946,287" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="902,473 946,473" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="445,372 445,387" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<rect x="40" y="610" width="1120" height="214" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="644" font-size="18" fill="#0E1729" font-weight="700" text-anchor="start">发版和更新：代码怎么到用户手里</text>
+<rect x="60" y="666" width="200" height="88" rx="10" fill="#F7F5F2" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="76" y="694" font-size="16" fill="#0E1729" font-weight="700" text-anchor="start">CI</text>
+<text x="76" y="718" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">编译和阈值检查</text>
+<text x="76" y="740" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">GitHub</text>
+<rect x="280" y="666" width="200" height="88" rx="10" fill="#F7F5F2" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="296" y="694" font-size="16" fill="#0E1729" font-weight="700" text-anchor="start">Tools/release.sh</text>
+<text x="296" y="718" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">签名、公证、检查</text>
+<text x="296" y="740" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">Lee 的 Mac</text>
+<polyline points="482,710 498,710" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<rect x="500" y="666" width="200" height="88" rx="10" fill="#F7F5F2" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="516" y="694" font-size="16" fill="#0E1729" font-weight="700" text-anchor="start">GitHub 发布</text>
+<text x="516" y="718" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">安装包</text>
+<text x="516" y="740" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">公开</text>
+<polyline points="702,710 718,710" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<rect x="720" y="666" width="200" height="88" rx="10" fill="#F7F5F2" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="736" y="694" font-size="16" fill="#0E1729" font-weight="700" text-anchor="start">工具站更新清单</text>
+<text x="736" y="718" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">四行值，人工交接</text>
+<text x="736" y="740" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">另一个仓库</text>
+<polyline points="922,710 938,710" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<rect x="940" y="666" width="200" height="88" rx="10" fill="#F7F5F2" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="956" y="694" font-size="16" fill="#0E1729" font-weight="700" text-anchor="start">Sparkle</text>
+<text x="956" y="718" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">默认关，也不问</text>
+<text x="956" y="740" font-size="13" fill="#5B6472" font-weight="400" text-anchor="start">用户的 Mac</text>
+<rect x="76" y="768" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="96.0" y="786.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O6</text>
+<rect x="296" y="768" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="316.0" y="786.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O7</text>
+<rect x="736" y="768" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="756.0" y="786.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O7</text>
+<rect x="956" y="768" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="976.0" y="786.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U5</text>
+<rect x="1002" y="768" width="51" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="1027.5" y="786.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U10</text>
+</svg>

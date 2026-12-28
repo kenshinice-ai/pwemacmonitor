@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-labelledby="t d" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',system-ui,sans-serif">
+<title id="t">用户从安装到卸载走一遍</title>
+<desc id="d">六个阶段，每个阶段写用户想做什么、现在会怎样、改完会怎样，并标出问题编号。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B03A24"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6B4F"/></marker></defs>
+<rect width="1200" height="900" fill="#F7F5F2"/>
+<text x="40" y="54" font-size="28" fill="#0E1729" font-weight="700" text-anchor="start">用户从安装到卸载走一遍</text>
+<text x="40" y="84" font-size="16" fill="#5B6472" font-weight="400" text-anchor="start">上排是现在，下排是改完以后。</text>
+<rect x="40" y="103" width="16" height="16" rx="4" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="64" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">高：闪退或用不了</text>
+<rect x="204" y="103" width="16" height="16" rx="4" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="228" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">中：误导、浪费或挡住一部分人</text>
+<rect x="452" y="103" width="16" height="16" rx="4" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="476" y="116" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">低：小毛病</text>
+<rect x="40" y="150" width="176" height="82" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="56" y="182" font-size="17" fill="#2F6B4F" font-weight="700" text-anchor="start">1 安装</text>
+<text x="56" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">拖进应用程序</text>
+<rect x="40" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="56" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="62" cy="333" r="5" fill="#2F6B4F"/>
+<text x="76" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">签过名，直接能开</text>
+<circle cx="62" cy="377" r="5" fill="#2F6B4F"/>
+<text x="76" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">不弹警告</text>
+<rect x="56" y="492" width="40" height="26" rx="13" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="76.0" y="510.5" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="middle">OK</text>
+<polyline points="128.0,578 128.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="40" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="56" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="56" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">不用改</text>
+<polyline points="216,191 227,191" fill="none" stroke="#5B6472" stroke-width="2"/>
+<rect x="228" y="150" width="176" height="82" rx="10" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="244" y="182" font-size="17" fill="#B03A24" font-weight="700" text-anchor="start">2 第一次打开</text>
+<text x="244" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">找到它</text>
+<rect x="228" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="244" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="250" cy="333" r="5" fill="#B03A24"/>
+<text x="264" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">图标可能被挡住</text>
+<circle cx="250" cy="377" r="5" fill="#B03A24"/>
+<text x="264" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">再点一次没有反应</text>
+<rect x="244" y="492" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="264.0" y="510.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U1</text>
+<rect x="290" y="492" width="40" height="26" rx="13" fill="#E6ECF5" stroke="#33507A" stroke-width="1.5"/>
+<text x="310.0" y="510.5" font-size="14" fill="#33507A" font-weight="700" text-anchor="middle">U8</text>
+<polyline points="316.0,578 316.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="228" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="244" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="244" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">第一次自动打开</text>
+<text x="244" y="708" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">面板；再点一次</text>
+<text x="244" y="734" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">也能打开</text>
+<polyline points="404,191 415,191" fill="none" stroke="#5B6472" stroke-width="2"/>
+<rect x="416" y="150" width="176" height="82" rx="10" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="432" y="182" font-size="17" fill="#A16207" font-weight="700" text-anchor="start">3 每天看</text>
+<text x="432" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">一眼知道有没有事</text>
+<rect x="416" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="432" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="438" cy="333" r="5" fill="#A16207"/>
+<text x="452" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">旁边图标跟着跳</text>
+<circle cx="438" cy="377" r="5" fill="#A16207"/>
+<text x="452" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">小屏看不到进程</text>
+<rect x="432" y="492" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="452.0" y="510.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U3</text>
+<rect x="478" y="492" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="498.0" y="510.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U6</text>
+<polyline points="504.0,578 504.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="416" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="432" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="432" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">宽度固定；底部</text>
+<text x="432" y="708" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">写明下面还有</text>
+<text x="432" y="734" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">什么</text>
+<polyline points="592,191 603,191" fill="none" stroke="#5B6472" stroke-width="2"/>
+<rect x="604" y="150" width="176" height="82" rx="10" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="620" y="182" font-size="17" fill="#B03A24" font-weight="700" text-anchor="start">4 改设置</text>
+<text x="620" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">开机启动、间隔</text>
+<rect x="604" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="620" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="626" cy="333" r="5" fill="#B03A24"/>
+<text x="640" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">可能闪退</text>
+<circle cx="626" cy="377" r="5" fill="#B03A24"/>
+<text x="640" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">旁白打不开设置</text>
+<rect x="620" y="492" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="640.0" y="510.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">O1</text>
+<rect x="666" y="492" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="686.0" y="510.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U2</text>
+<rect x="620" y="526" width="40" height="26" rx="13" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="640.0" y="544.5" font-size="14" fill="#B03A24" font-weight="700" text-anchor="middle">U4</text>
+<polyline points="692.0,578 692.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="604" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="620" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="620" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">失败说清原因，</text>
+<text x="620" y="708" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">直达系统设置；</text>
+<text x="620" y="734" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">旁白能按</text>
+<polyline points="780,191 791,191" fill="none" stroke="#5B6472" stroke-width="2"/>
+<rect x="792" y="150" width="176" height="82" rx="10" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="808" y="182" font-size="17" fill="#A16207" font-weight="700" text-anchor="start">5 出状况和更新</text>
+<text x="808" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">知道原因、拿到新版</text>
+<rect x="792" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="808" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="814" cy="333" r="5" fill="#A16207"/>
+<text x="828" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">读不到也说平稳</text>
+<circle cx="814" cy="377" r="5" fill="#A16207"/>
+<text x="828" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">不知道有新版</text>
+<rect x="808" y="492" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="828.0" y="510.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">O2</text>
+<rect x="854" y="492" width="40" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="874.0" y="510.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U5</text>
+<rect x="808" y="526" width="51" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="833.5" y="544.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U11</text>
+<polyline points="880.0,578 880.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="792" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="808" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="808" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">说清哪个没读到；</text>
+<text x="808" y="708" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">面板里显示</text>
+<text x="808" y="734" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">有新版</text>
+<polyline points="968,191 979,191" fill="none" stroke="#5B6472" stroke-width="2"/>
+<rect x="980" y="150" width="176" height="82" rx="10" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="996" y="182" font-size="17" fill="#A16207" font-weight="700" text-anchor="start">6 卸载</text>
+<text x="996" y="210" font-size="14" fill="#0E1729" font-weight="400" text-anchor="start">删干净</text>
+<rect x="980" y="276" width="176" height="300" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="996" y="306" font-size="14" fill="#5B6472" font-weight="700" text-anchor="start">现在</text>
+<circle cx="1002" cy="333" r="5" fill="#A16207"/>
+<text x="1016" y="338" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">没有说明</text>
+<circle cx="1002" cy="377" r="5" fill="#33507A"/>
+<text x="1016" y="382" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">留下设置和缓存</text>
+<rect x="996" y="492" width="51" height="26" rx="13" fill="#FDF1D8" stroke="#A16207" stroke-width="1.5"/>
+<text x="1021.5" y="510.5" font-size="14" fill="#A16207" font-weight="700" text-anchor="middle">U10</text>
+<polyline points="1068.0,578 1068.0,616" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="980" y="620" width="176" height="150" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="996" y="650" font-size="14" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<text x="996" y="682" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">说明里写清四行</text>
+<text x="996" y="708" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">步骤</text>
+<rect x="40" y="800" width="1120" height="64" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="60" y="839" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">最容易丢掉用户的是第 2 步和第 4 步：找不到，和点一下就没了。所以它们排在最前面。</text>
+</svg>

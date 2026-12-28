@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="t d" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',system-ui,sans-serif">
+<title id="t">开机启动失败时，为什么可能闪退</title>
+<desc id="d">左边是现在的循环：点击、调用系统、报错、赋值、再次触发。右边是改法：只读一次系统状态。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B03A24"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6B4F"/></marker></defs>
+<rect width="1200" height="760" fill="#F7F5F2"/>
+<text x="40" y="54" font-size="28" fill="#0E1729" font-weight="700" text-anchor="start">开机启动失败时，为什么可能闪退</text>
+<text x="40" y="84" font-size="16" fill="#5B6472" font-weight="400" text-anchor="start">代码在 Monitor.swift:102 和 336–345。从代码推断，还没在 Mac 上复现。</text>
+<rect x="40" y="116" width="550" height="604" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="64" y="152" font-size="20" fill="#B03A24" font-weight="700" text-anchor="start">现在</text>
+<rect x="100" y="180" width="340" height="76" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="120" y="212" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">用户点「开机启动」</text>
+<text x="120" y="237" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">之前在系统设置里删过这一项</text>
+<rect x="100" y="280" width="340" height="76" rx="10" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="120" y="312" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">launchAtLogin 的值变了</text>
+<text x="120" y="337" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">didSet 触发 applyLaunchAtLogin()</text>
+<rect x="100" y="380" width="340" height="76" rx="10" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="120" y="412" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">请系统取消登记</text>
+<text x="120" y="437" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">系统答：没有这一项（报错）</text>
+<rect x="100" y="480" width="340" height="76" rx="10" fill="#FBE4DE" stroke="#B03A24" stroke-width="1.5"/>
+<text x="120" y="512" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">catch 里又给它赋值</text>
+<text x="120" y="537" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">launchAtLogin = 系统状态</text>
+<polyline points="270,258 270,278" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="270,358 270,378" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="270,458 270,478" fill="none" stroke="#5B6472" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="442,518 510,518 510,318 444,318" fill="none" stroke="#B03A24" stroke-width="3" marker-end="url(#ac)"/>
+<text x="520" y="404" font-size="16" fill="#B03A24" font-weight="700" text-anchor="start">又</text>
+<text x="520" y="428" font-size="16" fill="#B03A24" font-weight="700" text-anchor="start">来</text>
+<text x="520" y="452" font-size="16" fill="#B03A24" font-weight="700" text-anchor="start">一</text>
+<text x="520" y="476" font-size="16" fill="#B03A24" font-weight="700" text-anchor="start">次</text>
+<rect x="100" y="596" width="430" height="96" rx="10" fill="#FFFFFF" stroke="#B03A24" stroke-width="1.5"/>
+<text x="120" y="630" font-size="17" fill="#B03A24" font-weight="700" text-anchor="start">一圈接一圈，直到栈用完，app 闪退</text>
+<text x="120" y="662" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">界面上什么提示都没有</text>
+<polyline points="270,558 270,592" fill="none" stroke="#B03A24" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="620" y="116" width="540" height="604" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="644" y="152" font-size="20" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<rect x="680" y="180" width="420" height="76" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="700" y="212" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">用户点「开机启动」</text>
+<text x="700" y="237" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">只当作一个请求</text>
+<rect x="680" y="280" width="420" height="76" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="700" y="312" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">请系统登记或取消</text>
+<text x="700" y="337" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">不管成功还是失败，只做一次</text>
+<rect x="680" y="380" width="420" height="76" rx="10" fill="#E2F0E8" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="700" y="412" font-size="17" fill="#0E1729" font-weight="700" text-anchor="start">读一次系统的真实状态</text>
+<text x="700" y="437" font-size="14" fill="#5B6472" font-weight="400" text-anchor="start">勾由它决定，不再反过来触发</text>
+<polyline points="890,258 890,278" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<polyline points="890,358 890,378" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<polyline points="890,458 890,482 780,482 780,506" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<polyline points="890,458 890,482 1000,482 1000,506" fill="none" stroke="#2F6B4F" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="680" y="510" width="200" height="92" rx="10" fill="#FFFFFF" stroke="#2F6B4F" stroke-width="1.5"/>
+<text x="700" y="544" font-size="17" fill="#2F6B4F" font-weight="700" text-anchor="start">成功</text>
+<text x="700" y="574" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">勾和系统一致</text>
+<rect x="900" y="510" width="200" height="92" rx="10" fill="#FFFFFF" stroke="#A16207" stroke-width="1.5"/>
+<text x="920" y="544" font-size="17" fill="#A16207" font-weight="700" text-anchor="start">失败</text>
+<text x="920" y="574" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">小窗说清原因</text>
+<text x="680" y="640" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">在系统设置里关过：给一个按钮直达那一页</text>
+<text x="680" y="670" font-size="15" fill="#0E1729" font-weight="400" text-anchor="start">不在「应用程序」里：才提示先搬过去</text>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 976" width="1200" height="976" role="img" aria-labelledby="t d" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',system-ui,sans-serif">
+<title id="t">改之前和改之后</title>
+<desc id="d">四组对比：小屏面板、菜单栏宽度、读不到时的结论、面板底部的设置图标。示意图，不是截图。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B03A24"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6B4F"/></marker></defs>
+<rect width="1200" height="976" fill="#F7F5F2"/>
+<text x="40" y="54" font-size="28" fill="#0E1729" font-weight="700" text-anchor="start">改之前和改之后</text>
+<text x="40" y="84" font-size="16" fill="#5B6472" font-weight="400" text-anchor="start">示意图，不是截图。数字是举例。</text>
+<rect x="40" y="110" width="540" height="560" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="64" y="144" font-size="18" fill="#0E1729" font-weight="700" text-anchor="start">13 寸 Air 的面板（U3）</text>
+<text x="64" y="176" font-size="15" fill="#B03A24" font-weight="700" text-anchor="start">现在</text>
+<rect x="64" y="190" width="236" height="400" rx="12" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="80" y="220" font-size="15" fill="#F7F5F2" font-weight="700" text-anchor="start">PWE Monitor</text>
+<text x="80" y="242" font-size="12" fill="#8D94A0" font-weight="400" text-anchor="start">五个通道均平稳</text>
+<rect x="76" y="256" width="212" height="50" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="88" y="280" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">CPU · GPU · 功耗</text>
+<rect x="76" y="314" width="212" height="60" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="88" y="338" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">核心和电源轨</text>
+<rect x="76" y="382" width="212" height="84" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="88" y="406" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">温度 · 内存</text>
+<rect x="76" y="474" width="212" height="52" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="88" y="498" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">电池 · SSD</text>
+<rect x="64" y="558" width="236" height="32" rx="8" fill="#1B2942" stroke="#1B2942" stroke-width="1.5"/>
+<text x="80" y="579" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">每 2s</text>
+<text x="320" y="176" font-size="15" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<rect x="320" y="190" width="236" height="400" rx="12" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="336" y="220" font-size="15" fill="#F7F5F2" font-weight="700" text-anchor="start">PWE Monitor</text>
+<text x="336" y="242" font-size="12" fill="#8D94A0" font-weight="400" text-anchor="start">五个通道均平稳</text>
+<rect x="332" y="256" width="212" height="50" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="344" y="280" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">CPU · GPU · 功耗</text>
+<rect x="332" y="314" width="212" height="60" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="344" y="338" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">核心和电源轨</text>
+<rect x="332" y="382" width="212" height="84" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="344" y="406" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">温度 · 内存</text>
+<rect x="332" y="474" width="212" height="52" rx="6" fill="#152239" stroke="#2A3850" stroke-width="1.5"/>
+<text x="344" y="498" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">电池 · SSD</text>
+<rect x="320" y="558" width="236" height="32" rx="8" fill="#1B2942" stroke="#1B2942" stroke-width="1.5"/>
+<text x="438" y="579" font-size="13" fill="#F5B335" font-weight="700" text-anchor="middle">↓ 下面还有：网络、进程占用</text>
+<text x="64" y="622" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">到这里被切断，</text>
+<text x="64" y="646" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">没有任何提示</text>
+<text x="320" y="622" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">渐隐加一行字，</text>
+<text x="320" y="646" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">说清下面有什么</text>
+<rect x="620" y="110" width="540" height="250" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="644" y="144" font-size="18" fill="#0E1729" font-weight="700" text-anchor="start">菜单栏宽度（U6）</text>
+<text x="644" y="176" font-size="15" fill="#B03A24" font-weight="700" text-anchor="start">现在</text>
+<rect x="644" y="190" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="868" y="213" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">9%  9.9 W  54°</text>
+<circle cx="744" cy="207" r="8" fill="#5B6472"/>
+<rect x="644" y="232" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="868" y="255" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">10%  10 W  54°</text>
+<circle cx="736" cy="249" r="8" fill="#5B6472"/>
+<rect x="644" y="274" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="868" y="297" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">100%  38 W  96°</text>
+<circle cx="722" cy="291" r="8" fill="#5B6472"/>
+<text x="900" y="176" font-size="15" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<rect x="900" y="190" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="1124" y="213" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">9%  9.9 W  54°</text>
+<circle cx="978" cy="207" r="8" fill="#5B6472"/>
+<rect x="994" y="194" width="138" height="26" rx="5" fill="none" stroke="#2F6B4F" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="900" y="232" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="1124" y="255" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">10%  10 W  54°</text>
+<circle cx="978" cy="249" r="8" fill="#5B6472"/>
+<rect x="994" y="236" width="138" height="26" rx="5" fill="none" stroke="#2F6B4F" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="900" y="274" width="236" height="34" rx="6" fill="#E9E5DD" stroke="#E9E5DD" stroke-width="1.5"/>
+<text x="1124" y="297" font-size="14" fill="#0E1729" font-weight="600" text-anchor="end">100%  38 W  96°</text>
+<circle cx="978" cy="291" r="8" fill="#5B6472"/>
+<rect x="994" y="278" width="138" height="26" rx="5" fill="none" stroke="#2F6B4F" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="644" y="336" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">旁边的圆点跟着左右挪</text>
+<text x="900" y="336" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">宽度固定，圆点不动</text>
+<rect x="620" y="390" width="540" height="280" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="644" y="424" font-size="18" fill="#0E1729" font-weight="700" text-anchor="start">温度读不到时的结论（O2）</text>
+<text x="644" y="456" font-size="15" fill="#B03A24" font-weight="700" text-anchor="start">现在</text>
+<rect x="644" y="470" width="236" height="130" rx="12" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="660" y="500" font-size="15" fill="#F7F5F2" font-weight="700" text-anchor="start">PWE Monitor</text>
+<text x="660" y="524" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">五个通道均平稳</text>
+<text x="660" y="580" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">CPU 峰值</text>
+<text x="864" y="580" font-size="13" fill="#F7F5F2" font-weight="700" text-anchor="end">—</text>
+<text x="900" y="456" font-size="15" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<rect x="900" y="470" width="236" height="130" rx="12" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="916" y="500" font-size="15" fill="#F7F5F2" font-weight="700" text-anchor="start">PWE Monitor</text>
+<text x="916" y="524" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">3 个通道平稳</text>
+<text x="916" y="546" font-size="13" fill="#F7F5F2" font-weight="400" text-anchor="start">CPU、GPU 无读数</text>
+<text x="916" y="580" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">CPU 峰值</text>
+<text x="1120" y="580" font-size="13" fill="#F7F5F2" font-weight="700" text-anchor="end">—</text>
+<text x="644" y="634" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">一边是「—」，一边说没事</text>
+<text x="900" y="634" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">没读到就直说</text>
+<rect x="40" y="700" width="1120" height="236" rx="10" fill="#FFFFFF" stroke="#D9D4CB" stroke-width="1.5"/>
+<text x="64" y="734" font-size="18" fill="#0E1729" font-weight="700" text-anchor="start">面板底部：设置图标和更新（U7、U5）</text>
+<text x="64" y="768" font-size="15" fill="#B03A24" font-weight="700" text-anchor="start">现在</text>
+<rect x="64" y="782" width="516" height="52" rx="10" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="94" y="814" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">1s</text>
+<text x="138" y="814" font-size="14" fill="#F5B335" font-weight="700" text-anchor="middle">2s</text>
+<text x="182" y="814" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">3s</text>
+<text x="226" y="814" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">5s</text>
+<text x="260" y="814" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">最近 3 分钟</text>
+<path d="M432 802h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="438" cy="802" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<path d="M432 808h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="447" cy="808" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<path d="M432 814h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="441" cy="814" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<text x="620" y="768" font-size="15" fill="#2F6B4F" font-weight="700" text-anchor="start">改完</text>
+<rect x="620" y="782" width="516" height="96" rx="10" fill="#0E1729" stroke="#0E1729" stroke-width="1.5"/>
+<text x="640" y="810" font-size="14" fill="#F5B335" font-weight="700" text-anchor="start">1.10 已下载 · 重新打开以安装</text>
+<path d="M620 826h516" stroke="#2A3850"/>
+<text x="650" y="858" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">1s</text>
+<text x="694" y="858" font-size="14" fill="#F5B335" font-weight="700" text-anchor="middle">2s</text>
+<text x="738" y="858" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">3s</text>
+<text x="782" y="858" font-size="14" fill="#8D94A0" font-weight="400" text-anchor="middle">5s</text>
+<text x="816" y="858" font-size="13" fill="#8D94A0" font-weight="400" text-anchor="start">最近 3 分钟</text>
+<path d="M1094 846h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="1100" cy="846" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<path d="M1094 852h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="1109" cy="852" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<path d="M1094 858h22" stroke="#F7F5F2" stroke-width="2"/><circle cx="1103" cy="858" r="3" fill="#0E1729" stroke="#F7F5F2" stroke-width="1.5"/>
+<text x="64" y="866" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">图标飘在中间；有没有新版，这里不说</text>
+<text x="620" y="910" font-size="15" fill="#5B6472" font-weight="400" text-anchor="start">图标靠右；有新版时多一行，点一下就装</text>
+</svg>
