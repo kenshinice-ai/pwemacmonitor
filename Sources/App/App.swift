@@ -224,6 +224,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             print(String(format: "%@: first layout %.0f pt, settled %.0f pt%@  · sensors %d · processes %d",
                          name, firstPass, settled, abs(firstPass - settled) < 1 ? " — stable" : "  ⚠️ RESIZES AFTER SHOW",
                          monitor.sensorList.count, monitor.snap.processes.count))
+            func button(in v: NSView) -> NSView? { v is SettingsButton.ButtonView ? v : v.subviews.lazy.compactMap(button).first }
+            if let b = button(in: host) {
+                print(String(format: "  settings button %.0f–%.0f pt of %.0f", b.convert(b.bounds, to: host).minX, b.convert(b.bounds, to: host).maxX, host.bounds.width))
+            }
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/dashboard-\(name).png"))
