@@ -117,7 +117,7 @@
 
 **没有编译过：**
 
-- 最后一个代码提交 `c075b05`。它只改注释，并让 `--login-test` 开头多试一次「关」。写这份交接时，它在 GitHub 上排队，结果看 [Actions 运行 52405403579](https://github.com/kenshinice-ai/pwemacmonitor/actions/runs/52405403579)。
+- 最后一个代码提交 `c075b05`。它只改注释，并让 `--login-test` 开头多试一次「关」。它在 GitHub 上显示红叉，原因是没分到 Mac：运行 [52405403579](https://github.com/kenshinice-ai/pwemacmonitor/actions/runs/52405403579) 和 [52407764305](https://github.com/kenshinice-ai/pwemacmonitor/actions/runs/52407764305) 都没有开始，代码没有被编译。要重来，在 Actions 里点「Re-run jobs」。期望：变成绿勾。
 - 带 Sparkle 的版本。GitHub 上没有 Sparkle，`Updater.swift` 里 `#if canImport(Sparkle)` 的部分这次没有改动，但连在一起还没编译过。
 - 单独切到 1.9.2（`bc3d5e5`）的那一段。编译的是整个分支。
 
