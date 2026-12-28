@@ -26,7 +26,7 @@ enum PWEMacMonitorMain {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
     private var monitor: Monitor!
@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var iconSpoken = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Before anything here writes a setting: an empty domain is a Mac that has not run it yet.
+        Install.noteFirstLaunch()
         monitor = Monitor()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = statusItem.button {
@@ -63,14 +65,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         refreshIcon()
         let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        var moving = false
         if !checking {
-            Install.offerToInstallIfNeeded()
+            moving = Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
         // After the interface is up, and only in an ordinary run: a screenshot or a self-check
         // must not depend on what a server says today. Does nothing on the network unless the
         // reader turned updates on.
         if !checking { Updater.shared.start() }
+        // Once, on the first launch: the app has no window and no Dock icon, and on a crowded menu
+        // bar the wing may not be drawn at all. Not from a copy that is about to hand over to the
+        // one in Applications; that one will do it.
+        if !checking, !moving, Install.takeFirstPanel() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.showPanel() }
+        }
         if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
@@ -275,6 +284,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentViewController?.view.window?.makeKey()
     }
 
+    /// The app was opened again while it runs: from Finder, Spotlight or Launchpad. Someone who
+    /// does that is looking for it.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return false
+    }
+
+    /// The panel, wherever it can be seen: under the wing, or in a window of its own when macOS is
+    /// not drawing the wing. A menu bar with no room left drops icons without saying so, and a
+    /// popover hung on one of those opens off the screen or behind the notch.
+    private func showPanel() {
+        if popover.isShown { return }
+        if wingIsVisible { openPopover() } else { openPanelInWindow() }
+    }
+
+    private var wingIsVisible: Bool {
+        guard statusItem.isVisible, let window = statusItem.button?.window, let screen = window.screen else { return false }
+        return window.occlusionState.contains(.visible) && screen.frame.intersects(window.frame)
+    }
+
+    private var ownWindow: NSWindow?
+    private func openPanelInWindow() {
+        let window = ownWindow ?? {
+            let host = NSHostingController(rootView: DashboardView(monitor: monitor))
+            host.sizingOptions = [.preferredContentSize]
+            let w = NSWindow(contentViewController: host)
+            w.styleMask = [.titled, .closable]
+            w.title = "PWE Monitor"
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            ownWindow = w
+            return w
+        }()
+        monitor.isOpen = true
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard notification.object as? NSWindow === ownWindow else { return }
+        ownWindow = nil
+        monitor.isOpen = popover.isShown
+    }
+
     /// Assigning `statusItem.menu` and then synthesising a click is the usual shortcut here, but it
     /// permanently rebinds the button's action and the left-click popover stops working. Pop the
     /// menu up directly instead.
@@ -439,7 +493,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    func popoverDidClose(_ notification: Notification) { monitor.isOpen = false }
+    func popoverDidClose(_ notification: Notification) { monitor.isOpen = ownWindow != nil }
     func popoverDidShow(_ notification: Notification) { monitor.isOpen = true }
 }
 
