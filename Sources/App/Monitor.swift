@@ -117,6 +117,8 @@ final class Monitor: ObservableObject {
         didSet {
             guard isOpen != oldValue else { return }
             panelOpen.value = isOpen
+            // Someone is looking, whatever the last notification said.
+            if isOpen { screensDark(false) }
             syncSensorPanel()
             if isOpen { bump() }
         }
@@ -171,6 +173,24 @@ final class Monitor: ObservableObject {
         hardware = Monitor.hardwareOverride() ?? sampler?.hardware ?? .laptop
         if sampler == nil { error = .noAppleSilicon }
         restart()
+        let center = NSWorkspace.shared.notificationCenter
+        for (name, dark) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.screensDark(dark) }
+            }
+        }
+    }
+
+    /// Every screen is off: nobody can read anything this app draws. It then samples every thirty
+    /// seconds and draws nothing. Not never, because how long the memory has been short is counted
+    /// from samples, and a stop would lose the start of a spell. The moment a screen is back it
+    /// samples and draws at once. The curves take no points meanwhile and show the gap.
+    private(set) var screensAreDark = false
+    nonisolated static let darkInterval = 30.0
+    func screensDark(_ dark: Bool) {
+        guard dark != screensAreDark else { return }
+        screensAreDark = dark
+        restart()
     }
 
     /// 1.3.0 stored switches per grid row under `section.*`. Carried across once, card by card,
@@ -212,12 +232,12 @@ final class Monitor: ObservableObject {
     func restart() {
         timer?.cancel()
         guard let sampler else { return }
-        let iv = interval
+        let iv = interval, every = screensAreDark ? Monitor.darkInterval : interval
         let t = DispatchSource.makeTimerSource(queue: queue)
         // A tenth of the interval of leeway: nobody can tell a reading taken at 2.0 s from one
         // taken at 2.2, and it lets the system fire this timer alongside others instead of waking
         // a core for it alone.
-        t.schedule(deadline: .now() + 0.05, repeating: iv, leeway: .milliseconds(Int(iv * 100)))
+        t.schedule(deadline: .now() + (screensAreDark ? every : 0.05), repeating: every, leeway: .milliseconds(Int(every * 100)))
         let wantsAll = self.wantsAllSensors, open = self.panelOpen, order = self.requestedOrder
         t.setEventHandler { [weak self] in
             // Reading `isOpen` needs the main actor; the flags carry it across, then sample off it.
@@ -289,6 +309,7 @@ final class Monitor: ObservableObject {
         if let level = choiceLevel, level != s.memory.level { choiceLevel = nil; requestedOrder.value = nil }
         snap = s
         applyDemo()
+        if screensAreDark { return }
         if !s.sensors.isEmpty { sensorList = s.sensors }
         record(["cpu": s.cpuUsage, "gpu": s.gpuUsage, "power": s.sysPower, "temp": s.cpuTempMax,
                 "mem": s.memory.usedRatio, "netIn": s.netInPerSec, "netOut": s.netOutPerSec], at: s.clock)
