@@ -241,7 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/dashboard-\(name).png"))
             for mode in MenuBarMode.allCases {
-                let img = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: mode, dark: dark)
+                let img = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: mode, powerEnvelope: Snapshot.powerEnvelope(monitor.powerClass), dark: dark)
                 let scaled = NSImage(size: NSSize(width: img.size.width * 4, height: img.size.height * 4), flipped: false) { r in
                     (dark ? NSColor(white: 0.12, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill(); r.fill()
                     img.draw(in: r); return true }
@@ -255,7 +255,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func refreshIcon() {
         guard let b = statusItem.button else { return }
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode, dark: dark)
+        b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode,
+                                    powerEnvelope: Snapshot.powerEnvelope(monitor.powerClass), dark: dark)
         let s = monitor.snap
         // The button is a picture, so this sentence is all VoiceOver has of it. Set when it
         // changes, not with every sample.
