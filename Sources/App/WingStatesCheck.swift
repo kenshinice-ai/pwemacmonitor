@@ -10,6 +10,7 @@ enum WingStatesCheck {
 
     private static func scene(_ name: String) -> (String, [ChannelHealth], Snapshot) {
         var s = Snapshot()
+        s.primed = true
         let mk: (Channel, Health, Double) -> ChannelHealth = { ChannelHealth(channel: $0, band: $1, fill: $2) }
         switch name {
         case "warm":

@@ -250,7 +250,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             + (monitor.sampler == nil ? monitor.error?.message ?? ""
                : monitor.channels.spoken(thermal: s.thermal, lowPower: s.lowPowerMode, memory: s.memoryVerdict, primed: s.primed))
         if spoken != iconSpoken { iconSpoken = spoken; b.setAccessibilityLabel(spoken) }
-        b.toolTip = String(format: "CPU %.0f%% · GPU %.0f%% · %.1f W · CPU %.0f° · GPU %.0f° · SSD %.0f°", s.cpuUsage * 100, s.gpuUsage * 100, s.sysPower, s.cpuTempMax, s.gpuTemp, s.ssdTemp)
+        // `Fmt` prints a dash for a temperature that was not read; this line used to print 0°.
+        b.toolTip = !s.primed ? "PWE Monitor"
+            : "CPU \(Fmt.pct(s.cpuUsage)) · GPU \(Fmt.pct(s.gpuUsage)) · " + String(format: "%.1f W", s.sysPower)
+                + " · CPU \(Fmt.temp(s.cpuTempMax)) · GPU \(Fmt.temp(s.gpuTemp)) · SSD \(Fmt.temp(s.ssdTemp))"
     }
 
     @objc private func click(_ sender: NSStatusBarButton) {
