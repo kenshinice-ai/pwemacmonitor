@@ -5,10 +5,21 @@ name: Build
 # This workflow must never publish: it has no signing identity, so its output is ad-hoc
 # signed, and a tag-triggered run once overwrote the notarised 1.0.1 DMG with an
 # unsigned one.
+#
+# Every branch and every pull request, so that a change is compiled before it reaches main. Not for
+# commits that only touch documents or the film, which no step here reads: 19 of the 30 runs before
+# 2026-12-29 were such commits, and hosted Macs run short.
 on:
   push:
-    branches: [main]
+    branches: ["**"]
+    paths-ignore: ["docs/**", "*.md", "Video/**"]
+  pull_request:
+    paths-ignore: ["docs/**", "*.md", "Video/**"]
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 # Read-only. A workflow that must never publish has no use for a token that can.
 permissions:
@@ -18,6 +29,7 @@ jobs:
   build:
     # macos-14 ships Swift 5.10, whose compiler crashes on this source. Anything newer is fine.
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +79,10 @@ jobs:
       - name: Build and package
         run: ./build.sh --dmg
 
+      - name: The generated English table is committed
+        # build.sh rewrites en.lproj from the source; a difference means the committed one is stale.
+        run: git diff --exit-code -- Resources/en.lproj
+
       - name: Verify the bundle
         run: |
           # Whatever build.sh produced, not a name spelled here: this step looked for
@@ -83,6 +99,26 @@ jobs:
           # The thresholds are pure arithmetic and run anywhere; the port check needs the sensors.
           swiftc -O Sources/Core/*.swift Tools/thresholds/main.swift -o "$RUNNER_TEMP/thresholds"
           "$RUNNER_TEMP/thresholds" | tail -3
+
+      - name: Draw the panel
+        # The interface has no other check here. A virtual Mac has few sensors, so most readings are
+        # dashes; what this shows is the layout, in both languages, and whether it settles at one
+        # height. The pictures go up as an artifact for someone to look at.
+        run: |
+          BIN="$(find build -maxdepth 1 -name "*.app" | head -1)/Contents/MacOS/pwemon"
+          run() { perl -e 'alarm shift; exec @ARGV' 90 "$@"; }
+          for lang in en zh-Hans; do
+            mkdir -p "build/shots/$lang" "build/shots/$lang-short"
+            run "$BIN" --snapshot "build/shots/$lang" --demo -language "$lang"
+            PWEMON_MAX_BODY=560 run "$BIN" --snapshot "build/shots/$lang-short" --demo -language "$lang"
+          done
+          run "$BIN" --popover-test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel
+          path: build/shots
+          retention-days: 7
 
       - name: Checksums
         run: shasum -a 256 build/*.dmg | tee build/SHA256SUMS.txt
