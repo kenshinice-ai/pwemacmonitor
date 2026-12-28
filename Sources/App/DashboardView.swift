@@ -26,6 +26,23 @@ struct DashboardView: View {
     private var dark: Bool { scheme == .dark }
     private var s: Snapshot { monitor.snap }
 
+    /// What is out of sight below, for the line at the bottom edge. No frame depends on it, so the
+    /// panel still settles in one layout pass (see the note at the top of this type). Kept as the
+    /// answer rather than as the positions behind it: those change with every step of a scroll,
+    /// and each change would draw the whole panel again.
+    @State private var below: [String] = []
+    private static let viewport = "body"
+
+    /// In reading order. Empty when everything is in view or the reader has reached the end. A card
+    /// counts once less than half of it shows.
+    private func hidden(_ places: [String: ClosedRange<CGFloat>]) -> [String] {
+        guard let end = places["end"]?.upperBound, end > maxBodyHeight + 4 else { return [] }
+        let parts = gridRows.flatMap { $0 } + (monitor.shows(.processes) ? [.processes] : [])
+        var names = parts.filter { c in places[c.rawValue].map { ($0.lowerBound + $0.upperBound) / 2 > maxBodyHeight } ?? false }.map(\.title)
+        if monitor.showSensors, let s = places["sensors"], s.lowerBound > maxBodyHeight - 40 { names.append(L("menu.sensors", "All Sensors")) }
+        return names
+    }
+
     /// Leaves room for the menu bar, the popover arrow and a margin at the bottom of the screen.
     /// `PWEMON_MAX_BODY` overrides it, so the small-screen path can be exercised on a large display.
     private var maxBodyHeight: CGFloat {
@@ -61,20 +78,32 @@ struct DashboardView: View {
                         Grid(horizontalSpacing: Theme.s2, verticalSpacing: Theme.s2) {
                             ForEach(rows, id: \.first) { row in
                                 if row.count == 2 {
-                                    GridRow { card(row[0], wide: false); card(row[1], wide: false) }
+                                    GridRow {
+                                        card(row[0], wide: false).placed(row[0].rawValue, in: Self.viewport)
+                                        card(row[1], wide: false).placed(row[1].rawValue, in: Self.viewport)
+                                    }
                                 } else {
-                                    GridRow { card(row[0], wide: true).gridCellColumns(2) }
+                                    GridRow { card(row[0], wide: true).placed(row[0].rawValue, in: Self.viewport).gridCellColumns(2) }
                                 }
                             }
                         }
                     }
-                    if monitor.shows(.processes) { processes }
-                    if monitor.showSensors { sensors }
+                    if monitor.shows(.processes) { processes.placed(PanelCard.processes.rawValue, in: Self.viewport) }
+                    if monitor.showSensors { sensors.placed("sensors", in: Self.viewport) }
                     signature
                 }
                 .padding(.horizontal, Theme.s4)
                 .padding(.vertical, Theme.s3)
+                .placed("end", in: Self.viewport)
             }
+            .coordinateSpace(name: Self.viewport)
+            .onPreferenceChange(Places.self) { found in
+                MainActor.assumeIsolated {
+                    let now = hidden(found)
+                    if now != below { below = now }
+                }
+            }
+            .overlay(alignment: .bottom) { if !below.isEmpty { MoreBelow(names: below, dark: dark) } }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.never)
             // Order matters: the clamp has to sit *inside* fixedSize. The other way round, the
@@ -826,6 +855,44 @@ private struct ControlBar: View {
 }
 
 // MARK: - Components
+
+/// Where the marked parts of the body are. See `DashboardView.hidden`.
+private struct Places: PreferenceKey {
+    static let defaultValue: [String: ClosedRange<CGFloat>] = [:]
+    static func reduce(value: inout [String: ClosedRange<CGFloat>], nextValue: () -> [String: ClosedRange<CGFloat>]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+private extension View {
+    func placed(_ name: String, in space: String) -> some View {
+        background(GeometryReader { g in
+            let f = g.frame(in: .named(space))
+            Color.clear.preference(key: Places.self, value: [name: f.minY...Swift.max(f.minY, f.maxY)])
+        })
+    }
+}
+
+/// The body fades out at the bottom edge and says what is under it. On a 13-inch Air the panel is
+/// taller than the screen, and with the scroll bar hidden nothing showed that it went on.
+private struct MoreBelow: View {
+    let names: [String]
+    let dark: Bool
+    var body: some View {
+        Text(String(format: L("panel.below", "Below: %@"), names.joined(separator: L("list.comma", ", "))))
+            .font(Theme.ui(9.5, 600)).foregroundStyle(Theme.ink(dark).opacity(0.75))
+            .lineLimit(1).truncationMode(.tail)
+            .padding(.horizontal, Theme.s4)
+            .frame(maxWidth: .infinity, minHeight: 55, alignment: .bottom)
+            .padding(.bottom, Theme.s1)
+            .background(LinearGradient(stops: [.init(color: Theme.background(dark).opacity(0), location: 0),
+                                               .init(color: Theme.background(dark).opacity(0.94), location: 0.62),
+                                               .init(color: Theme.background(dark), location: 1)],
+                                       startPoint: .top, endPoint: .bottom))
+            .allowsHitTesting(false)            // scrolling and clicks go to what is under it
+            .accessibilityHidden(true)          // VoiceOver walks the cards themselves
+    }
+}
 
 /// The settings affordance. AppKit rather than SwiftUI's `Menu`, which insists on drawing a system
 /// focus ring inside the popover and cannot be talked out of it; this also means the gear and the

@@ -107,6 +107,7 @@
 "menubar.compact" = "Power + temperature";
 "menubar.full" = "CPU + power + temperature";
 "menubar.icon" = "Wing only";
+"panel.below" = "Below: %@";
 "pressure.critical" = "Critical";
 "pressure.normal" = "Normal";
 "pressure.warning" = "Warning";
