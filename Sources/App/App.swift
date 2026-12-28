@@ -278,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func openPopover() {
         guard let b = statusItem.button else { return }
+        ownWindow?.close()              // one panel at a time
         monitor.isOpen = true
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
