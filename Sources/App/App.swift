@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var monitor: Monitor!
 
     private var appearanceObserver: NSKeyValueObservation?
+    private var iconSpoken = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor = Monitor()
@@ -243,11 +244,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode, dark: dark)
         let s = monitor.snap
+        // The button is a picture, so this sentence is all VoiceOver has of it. Set when it
+        // changes, not with every sample.
+        let spoken = "PWE Monitor" + L("a11y.sentenceEnd", ". ")
+            + (monitor.sampler == nil ? monitor.error?.message ?? ""
+               : monitor.channels.spoken(thermal: s.thermal, lowPower: s.lowPowerMode, memory: s.memoryVerdict, primed: s.primed))
+        if spoken != iconSpoken { iconSpoken = spoken; b.setAccessibilityLabel(spoken) }
         b.toolTip = String(format: "CPU %.0f%% · GPU %.0f%% · %.1f W · CPU %.0f° · GPU %.0f° · SSD %.0f°", s.cpuUsage * 100, s.gpuUsage * 100, s.sysPower, s.cpuTempMax, s.gpuTemp, s.ssdTemp)
     }
 
     @objc private func click(_ sender: NSStatusBarButton) {
-        if NSApp.currentEvent?.type == .rightMouseUp { showMenu(from: sender); return }
+        // Control-click is the right click of a one-button mouse, everywhere else on a Mac.
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { showMenu(from: sender); return }
         if popover.isShown { popover.performClose(nil) } else { openPopover() }
     }
 
