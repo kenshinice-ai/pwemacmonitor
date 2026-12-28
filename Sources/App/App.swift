@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
 
     /// `--login-test`: the menu's switch, on, off, and off again with nothing left to remove. The
-    /// last one is what 1.9.1 could not survive: macOS refuses it, and the refusal asked again.
+    /// last one is what macOS may refuse, and in 1.9.1 a refusal asked again.
     /// Puts the switch back as it was. Prints what macOS answered, and passes when each change
     /// ends with the switch showing what macOS says.
     private func runLoginTest() -> Int32 {
