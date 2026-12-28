@@ -181,7 +181,8 @@ struct DashboardView: View {
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Sparkline(values: series, ceiling: ceiling, color: Theme.healthFill(h, dark: dark)).frame(height: 21).padding(.top, 2)
+            Sparkline(values: series, times: monitor.historyTimes, step: monitor.interval, ceiling: ceiling,
+                      color: Theme.healthFill(h, dark: dark)).frame(height: 21).padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -381,7 +382,7 @@ struct DashboardView: View {
                  : L("card.network", "NETWORK") + " · \(s.network.primaryInterface.uppercased())",
              fills: true) {
             let down = monitor.history["netIn"] ?? [], up = monitor.history["netOut"] ?? []
-            let trace = TrafficTrace(down: down, up: up,
+            let trace = TrafficTrace(down: down, up: up, times: monitor.historyTimes, step: monitor.interval,
                                      downColor: Theme.series(0, dark), upColor: Theme.series(2, dark))
                 .frame(height: 13)
                 .accessibilityHidden(true)      // the two rows under it say the same thing in words
@@ -974,6 +975,7 @@ struct CoreBar: View {
 /// download; with the floor, idle is a line along the bottom and a real transfer stands up from it.
 struct TrafficTrace: View {
     let down: [Double], up: [Double]
+    let times: [Double], step: Double
     let downColor: Color, upColor: Color
 
     static let floor = 1_000_000.0
@@ -990,29 +992,38 @@ struct TrafficTrace: View {
             }
             .stroke(downColor.opacity(0.25), lineWidth: 1)
             // Same rule as `Sparkline`: below a readable footprint, the baseline and nothing else.
-            if down.count >= Sparkline.minimumSamples, up.count == down.count {
+            if down.count >= Sparkline.minimumSamples, up.count == down.count, times.count == down.count {
+                let runs = Curve.runs(times, step: step)
                 let d = points(down, top, g.size), u = points(up, top, g.size)
-                Path { p in
-                    p.move(to: CGPoint(x: d[0].x, y: g.size.height))
-                    d.forEach { p.addLine(to: $0) }
-                    p.addLine(to: CGPoint(x: d[d.count - 1].x, y: g.size.height))
-                    p.closeSubpath()
-                }
+                Path { p in p.addAreas(d, runs, floor: g.size.height) }
                 .fill(downColor.opacity(0.55))
-                Path { p in
-                    p.move(to: u[0])
-                    u.dropFirst().forEach { p.addLine(to: $0) }
-                }
+                Path { p in p.addLines(u, runs) }
                 .stroke(upColor, style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
             }
         }
     }
 
     private func points(_ values: [Double], _ top: Double, _ size: CGSize) -> [CGPoint] {
-        let n = CGFloat(Theme.historyLength - 1)
-        return values.enumerated().map { i, v in
-            CGPoint(x: size.width * CGFloat(i + Theme.historyLength - values.count) / n,
-                    y: size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
+        zip(Curve.x(times, step: step, slots: Theme.historyLength), values).map { x, v in
+            CGPoint(x: size.width * CGFloat(x), y: size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
+        }
+    }
+}
+
+private extension Path {
+    /// One line per run. See `Curve.runs`.
+    mutating func addLines(_ pts: [CGPoint], _ runs: [Range<Int>]) {
+        for r in runs {
+            move(to: pts[r.lowerBound])
+            pts[r].dropFirst().forEach { addLine(to: $0) }
+        }
+    }
+    mutating func addAreas(_ pts: [CGPoint], _ runs: [Range<Int>], floor: CGFloat) {
+        for r in runs {
+            move(to: CGPoint(x: pts[r.lowerBound].x, y: floor))
+            pts[r].forEach { addLine(to: $0) }
+            addLine(to: CGPoint(x: pts[r.upperBound - 1].x, y: floor))
+            closeSubpath()
         }
     }
 }
@@ -1022,14 +1033,14 @@ struct Sparkline: View {
     static let minimumSamples = 9
 
     let values: [Double]
+    let times: [Double], step: Double
     let ceiling: Double?
     let color: Color
     var body: some View {
         GeometryReader { g in
-            let n = CGFloat(Theme.historyLength - 1)
             let top = ceiling ?? Swift.max(values.max() ?? 1, 0.001)
-            let pts = values.enumerated().map { i, v in
-                CGPoint(x: g.size.width * CGFloat(i + Theme.historyLength - values.count) / n,
+            let pts = zip(Curve.x(times, step: step, slots: Theme.historyLength), values).map { x, v in
+                CGPoint(x: g.size.width * CGFloat(x),
                         y: g.size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
             }
             Path { p in
@@ -1042,18 +1053,11 @@ struct Sparkline: View {
             // has not been read yet. Drawn, that is a vertical spike against the baseline, which
             // reads as a broken chart rather than as a young one. Below a readable footprint the
             // card shows its baseline and nothing else, which is what is actually true.
-            if pts.count >= Sparkline.minimumSamples {
-                Path { p in
-                    p.move(to: CGPoint(x: pts[0].x, y: g.size.height))
-                    pts.forEach { p.addLine(to: $0) }
-                    p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: g.size.height))
-                    p.closeSubpath()
-                }
+            if pts.count >= Sparkline.minimumSamples, times.count == pts.count {
+                let runs = Curve.runs(times, step: step)
+                Path { p in p.addAreas(pts, runs, floor: g.size.height) }
                 .fill(LinearGradient(colors: [color.opacity(0.30), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                Path { p in
-                    p.move(to: pts[0])
-                    pts.dropFirst().forEach { p.addLine(to: $0) }
-                }
+                Path { p in p.addLines(pts, runs) }
                 .stroke(color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
             }
         }
