@@ -424,6 +424,14 @@ require(login(true, on: false, home: false, "x") == .notInApplications, "a copy 
 require(login(true, on: false, "x") == .refused("x") && login(false, on: true, "y") == .refused("y"), "anything else is macOS's own reason, passed on")
 print("  launch at login: five ways it can end, each named")
 
+// ── power class by chip name ──
+for (name, cls) in [("Apple M1", "Base"), ("Apple M4 Pro", "Pro"), ("Apple M4 Max", "Max"), ("Apple M3 Ultra", "Ultra"),
+                    ("Apple M1 (Virtual)", "Base"), ("Apple A18 Pro", "Base"), ("Apple Silicon", "Base"), ("", "Base")] {
+    require(SocInfo.chipClass(name) == cls, "'\(name)' is \(cls), got \(SocInfo.chipClass(name))")
+}
+require(Snapshot.powerEnvelope(SocInfo.chipClass("Apple A18 Pro")) == 38, "an A18 Pro is graded against 38 W, not 79")
+print("  power class: the M family by its suffix, everything else as a base chip")
+
 print(bad == 0 ? "✓ \(checked) assertions, magnitudes capped and verdicts intact"
                : "✗ \(bad) failures out of \(checked)")
 exit(bad == 0 ? 0 : 1)
