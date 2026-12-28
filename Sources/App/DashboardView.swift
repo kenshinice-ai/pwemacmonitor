@@ -136,11 +136,16 @@ struct DashboardView: View {
                 // The second figure is `railPower`, not `allPower`: the four bars in the card
                 // directly below add up to exactly this number, and a reader who checks is
                 // entitled to find that they do. `allPower` omits DRAM and stays the JSON's.
-                heroStat(L("hero.power", "POWER"), Fmt.watts(s.sysPower),
-                         s.cpuPowerReadable ? String(format: L("hero.rails", "rails %@"), Fmt.watts(s.railPower))
+                //
+                // Where the Mac gives no whole-machine figure, the number is the rails added up,
+                // and the title says that instead of passing it off as the machine's.
+                let railsOnly = s.primed && !s.sysPowerMeasured
+                heroStat(railsOnly ? L("hero.powerRails", "RAILS TOTAL") : L("hero.power", "POWER"), Fmt.watts(s.sysPower),
+                         s.cpuPowerReadable && !railsOnly ? String(format: L("hero.rails", "rails %@"), Fmt.watts(s.railPower))
                                             : String(format: L("hero.gpuOnly", "GPU %@"), Fmt.watts(s.gpuPower)), nil, .calm,
                          monitor.powerHealth, monitor.history["power"] ?? [], ceiling: nil,
-                         help: L("hero.powerHelp", "The system rail. 'rails' is the sum of the compute rails drawn below it — the rest is display, ports and everything else in the machine."),
+                         help: railsOnly ? L("hero.railsHelp", "This Mac gave no figure for the whole machine, so this is the compute rails added up. The display, the ports and everything else are not in it.")
+                             : L("hero.powerHelp", "The system rail. 'rails' is the sum of the compute rails drawn below it — the rest is display, ports and everything else in the machine."),
                          window: Fmt.watts)
             }
         }
@@ -709,8 +714,10 @@ private struct ChannelLegend: View {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.rail(dark))
-                            Capsule().fill(Theme.healthFill(c.band, dark: dark))
-                                .frame(width: max(2, g.size.width * c.fill))
+                            if !c.unread || c.band != .calm {
+                                Capsule().fill(Theme.healthFill(c.band, dark: dark))
+                                    .frame(width: max(2, g.size.width * c.fill))
+                            }
                         }
                     }
                     .frame(height: 3)
@@ -718,8 +725,10 @@ private struct ChannelLegend: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(c.channel.name)
-                .accessibilityValue(String(format: L("a11y.band", "%1$@, %2$d percent of the way to its limit"),
-                                           c.band.word, Int((c.fill * 100).rounded())))
+                .accessibilityValue(c.unread && c.band == .calm ? L("value.noReading", "no reading")
+                                    : String(format: L("a11y.band", "%1$@, %2$d percent of the way to its limit"),
+                                             c.band.word, Int((c.fill * 100).rounded())))
+                .help(c.unread && c.band == .calm ? L("help.unread", "Nothing was read for this channel, so its feather says nothing.") : "")
             }
         }
     }
