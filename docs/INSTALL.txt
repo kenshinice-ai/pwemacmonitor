@@ -25,6 +25,14 @@ by itself and installs it when you quit. It is off until you turn it on. A check
 app and its version: no macOS version, no hardware, no identifier.
 To update by hand: quit the app from the menu bar, then drag the new version across.
 
+UNINSTALLING
+1. Turn off "Launch at Login" in the wing's menu, if it is on, then quit the app there.
+2. Drag "PWE Monitor" from Applications to the Trash.
+3. To remove its settings too, delete these in ~/Library. Some may not exist:
+   Preferences/au.com.pwe.macmonitor.plist
+   Caches/au.com.pwe.macmonitor
+   HTTPStorages/au.com.pwe.macmonitor
+
 REQUIREMENTS
 macOS 14 (Sonoma) or later, on an Apple Silicon Mac (M1 or newer).
 Intel Macs are not supported: the power and per-core data comes from Apple Silicon counters
@@ -47,6 +55,14 @@ that do not exist on Intel hardware.
 更新清单，有新版本就自动下载，在你退出时安装。这个开关默认是关的。一次检查写明的只有
 App 的名字和版本号：没有 macOS 版本，没有硬件信息，没有任何标识。
 手动更新：先从菜单栏退出 App，再把新版本拖进去。
+
+卸载
+1. 如果开着「开机启动」，先在羽翼的菜单里关掉，再从那里退出 App。
+2. 把「PWE Monitor」从「应用程序」拖进废纸篓。
+3. 如果设置也要删，删掉 ~/Library 里的这三项，有的可能不存在：
+   Preferences/au.com.pwe.macmonitor.plist
+   Caches/au.com.pwe.macmonitor
+   HTTPStorages/au.com.pwe.macmonitor
 
 系统要求
 macOS 14(Sonoma)或更高,Apple 芯片 Mac(M1 及以后)。

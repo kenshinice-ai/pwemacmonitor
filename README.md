@@ -7,7 +7,7 @@ One self-contained app — no Homebrew, no helper processes, no runtime to insta
 
 [![Download](https://img.shields.io/badge/download-latest%20release-0E1729?style=flat-square)](https://github.com/kenshinice-ai/pwemacmonitor/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-14%2B-A16207?style=flat-square)](#requirements)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M5-A16207?style=flat-square)](#requirements)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M6-A16207?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-0E1729?style=flat-square)](LICENSE)
 
 *PWE · 天域出品*
@@ -131,8 +131,8 @@ When nothing is wrong the mark is drawn solid, exactly as the brand standard dra
 | Colour | State | Triggered by |
 |---|---|---|
 | *none — normal ink* | Calm | everything inside the normal envelope |
-| **Amber** | Warm | macOS reports thermal pressure · macOS reports memory pressure *warning* · SSD ≥ 55 °C · a die or the power rail near its ceiling |
-| **Coral** | Hot | macOS is cooling the machine down · macOS reports memory pressure *critical* · SSD past its 68 °C rating · battery outside 38–42 °C or nearly flat |
+| **Amber** | Warm | macOS has reduced performance for heat · macOS reports memory pressure *warning* · SSD ≥ 55 °C · battery over 38 °C or under 20 % on battery · a die or the power rail near its ceiling |
+| **Coral** | Hot | macOS is cooling the machine down · macOS reports memory pressure *critical* · SSD past its 68 °C rating · battery over 42 °C or under 10 % on battery |
 
 Coral is reserved for a **verdict** — something macOS or a published limit says is wrong. A
 **magnitude** we grade ourselves, like a die temperature or a wattage, tops out at amber however
@@ -194,6 +194,18 @@ bundle is swapped underneath the running process and the old version stays in yo
 the next login.
 
 Downloaded the `.dmg` instead? Quit it from the menu bar first, then drag the new one across.
+
+### Uninstalling
+
+With Homebrew, `brew uninstall --zap --cask pwe-mac-monitor` removes the app and its settings. By hand:
+
+1. Turn off **Launch at Login** in the wing's menu, if it is on. The tick is gone when you open the menu again.
+2. Choose **Quit PWE Monitor**. The wing leaves the menu bar.
+3. Drag PWE Monitor from Applications to the Trash.
+4. To remove the settings too, delete these three in Finder (**Go › Go to Folder…**). Some may not exist:
+   `~/Library/Preferences/au.com.pwe.macmonitor.plist`, `~/Library/Caches/au.com.pwe.macmonitor`, `~/Library/HTTPStorages/au.com.pwe.macmonitor`.
+
+It installs nothing else: no helper, no background service, no kernel extension.
 
 ### Verifying a download
 

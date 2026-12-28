@@ -7,7 +7,7 @@
 
 [![下载](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC-0E1729?style=flat-square)](https://github.com/kenshinice-ai/pwemacmonitor/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-14%2B-A16207?style=flat-square)](#系统要求)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M5-A16207?style=flat-square)](#系统要求)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M6-A16207?style=flat-square)](#系统要求)
 [![License](https://img.shields.io/badge/license-MIT-0E1729?style=flat-square)](LICENSE)
 
 *PWE · 天域出品*
@@ -50,7 +50,7 @@
 ## 一句话的结论
 
 羽翼把五个通道精确地表达出来,但它不说话。品牌字下面那一行就是它对应的话 ——
-「五个通道均平稳」、「内存压力警告 · 6m · 另有 2 项」,或者「功耗偏高 · 185 W」。VoiceOver 读到这个标记时
+「五个通道均平稳」、「内存压力警告 · 6 分钟 · 另有 2 项」,或者「功耗偏高 · 185 W」。VoiceOver 读到这个标记时
 念的也是这句。它是整个面板里唯一在其他一切都安静时仍带颜色的一行,因为**颜色在这个界面里的
 意思就是「看这里」**。
 
@@ -110,8 +110,8 @@ English 与简体中文。默认跟随你的 Mac;设置菜单里的**语言**可
 | 颜色 | 状态 | 触发条件 |
 |---|---|---|
 | *无 —— 正常字色* | 平稳 | 全部处于正常区间 |
-| **琥珀** | 偏高 | macOS 报告热压力 · macOS 报告内存压力「警告」 · SSD ≥ 55 °C · 裸片或电源轨接近上限 |
-| **珊瑚红** | 临界 | macOS 正在强制降温 · macOS 报告内存压力「严重」 · SSD 超出 68 °C 额定 · 电池超出 38–42 °C 或电量将尽 |
+| **琥珀** | 偏高 | macOS 因为发热降低了性能 · macOS 报告内存压力「警告」 · SSD ≥ 55 °C · 电池高于 38 °C，或用电池时低于 20% · 裸片或电源轨接近上限 |
+| **珊瑚红** | 临界 | macOS 正在强制降温 · macOS 报告内存压力「严重」 · SSD 超出 68 °C 额定 · 电池高于 42 °C，或用电池时低于 10% |
 
 珊瑚红只留给**判定** —— 由 macOS 或厂商规格认定「出问题了」的东西。我们自己拿阈值去卡的**量**
 (裸片温度、瓦数)无论多高,最多到琥珀。这不是风格选择:被替换掉的那套阈值,在一台 M4 Max 上
@@ -168,6 +168,18 @@ Cask 会在替换前先退出正在运行的 App,菜单栏应用需要这一步:
 旧版本会一直留在菜单栏里直到下次登录。
 
 直接下的 `.dmg`?先从菜单栏退出,再把新的拖过去。
+
+### 卸载
+
+用 Homebrew 装的，运行 `brew uninstall --zap --cask pwe-mac-monitor`，App 和设置一起删掉。手动卸载：
+
+1. 如果开着「开机启动」，先在羽翼的菜单里关掉。再打开菜单，前面没有勾。
+2. 选「退出 PWE Monitor」。羽翼从菜单栏消失。
+3. 在「应用程序」里把 PWE Monitor 拖进废纸篓。
+4. 如果设置也要删，在「访达」里用「前往 › 前往文件夹…」删掉这三项，有的可能不存在：
+   `~/Library/Preferences/au.com.pwe.macmonitor.plist`、`~/Library/Caches/au.com.pwe.macmonitor`、`~/Library/HTTPStorages/au.com.pwe.macmonitor`。
+
+它没有装别的东西：没有辅助程序，没有后台服务，没有内核扩展。
 
 ### 校验下载
 
