@@ -75,22 +75,22 @@ enum Install {
         }
     }
 
-    /// Owed: this Mac had no settings of ours when the app first ran, and has not been asked about
-    /// updates yet. The key is written as false then and true once asked, so it survives the move
+    /// Owed: this Mac had no settings of ours when the app first ran, and has not been shown the
+    /// panel yet. The key is written as false then and true once shown, so it survives the move
     /// from a disk image to Applications, and a Mac that had an earlier version has no key at all.
-    private static let firstQuestionKey = "didAskAboutUpdates"
+    private static let firstPanelKey = "didShowFirstPanel"
 
     /// Call before anything writes a setting. Sparkle and the status item both do, early.
     static func noteFirstLaunch() {
         guard let id = Bundle.main.bundleIdentifier,
               UserDefaults.standard.persistentDomain(forName: id)?.isEmpty ?? true else { return }
-        UserDefaults.standard.set(false, forKey: firstQuestionKey)
+        UserDefaults.standard.set(false, forKey: firstPanelKey)
     }
 
-    static func takeFirstQuestion() -> Bool {
+    static func takeFirstPanel() -> Bool {
         let d = UserDefaults.standard
-        guard d.object(forKey: firstQuestionKey) as? Bool == false else { return false }
-        d.set(true, forKey: firstQuestionKey)
+        guard d.object(forKey: firstPanelKey) as? Bool == false else { return false }
+        d.set(true, forKey: firstPanelKey)
         return true
     }
 
@@ -199,6 +199,10 @@ enum Install {
                     failure.runModal()
                     return
                 }
+                // A copy that was already running from Applications is the one just put in the Trash.
+                // It would stay in the menu bar beside the new one until the next login.
+                let mine = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                for other in mine where other.processIdentifier != app?.processIdentifier && other != .current { other.terminate() }
                 if !isOnReadOnlyVolume { try? FileManager.default.trashItem(at: old, resultingItemURL: nil) }
                 NSApp.terminate(nil)
             }

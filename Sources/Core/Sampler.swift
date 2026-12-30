@@ -184,6 +184,26 @@ struct ChannelHealth {
     /// drawing's cap, not a measurement. The watts are a measurement. The two die channels
     /// (1.7.6) quote their temperature for the same reason.
     var reading: String? = nil
+    /// Nothing was read for this channel. Its feather is at rest because it has to be drawn
+    /// somewhere, and the sentence says so instead of calling it calm.
+    var unread = false
+}
+
+/// Which channels have a reading behind them, sample by sample.
+///
+/// A channel nothing was read for has a strain of zero, and zero is calm: a Mac whose temperature
+/// sensors this version cannot find was told "All five channels calm" (audit, 2026-12-29). A
+/// channel that has never answered counts as unread at once. One that has answered before must
+/// miss three samples in a row, so a single failed read does not change the sentence.
+struct ReadLedger {
+    static let patience = 3
+    private var missed: [Channel: Int] = [:]
+    mutating func update(answered: Set<Channel>) -> Set<Channel> {
+        for c in Channel.allCases {
+            missed[c] = answered.contains(c) ? 0 : (missed[c] ?? ReadLedger.patience - 1) + 1
+        }
+        return Set(Channel.allCases.filter { missed[$0, default: 0] >= ReadLedger.patience })
+    }
 }
 
 /// The four readings graded against a threshold we chose, each of which can hover on it.
@@ -333,6 +353,8 @@ struct Snapshot {
     var lowPowerMode = false
     /// Magnitudes that reached warm and have not yet fallen clear of it. See `Snapshot.holds`.
     var held: Set<Magnitude> = []
+    /// Channels with no reading behind them. See `ReadLedger`.
+    var unread: Set<Channel> = []
 
     // MARK: health grading
     //
@@ -500,7 +522,7 @@ struct Snapshot {
             }
             return ChannelHealth(channel: c,
                                  band: Health.grade(v, warm: Health.warmMark, hot: 1),
-                                 fill: min(1, v), reading: reading)
+                                 fill: min(1, v), reading: reading, unread: unread.contains(c))
         }
     }
 }
@@ -509,6 +531,13 @@ extension Array where Element == ChannelHealth {
     /// Channels that have left calm, worst first.
     private var notable: [ChannelHealth] {
         filter { $0.band != .calm }.sorted { $0.band > $1.band }
+    }
+
+    /// The names of the channels nothing was read for, or nil when all five were. One that macOS's
+    /// thermal state has lifted out of calm is not listed: something is known about it.
+    private var unreadNames: String? {
+        let names = filter { $0.unread && $0.band == .calm }.map(\.channel.name)
+        return names.isEmpty ? nil : names.joined(separator: L("list.comma", ", "))
     }
 
     /// What the wing says, on screen, in one line.
@@ -549,7 +578,14 @@ extension Array where Element == ChannelHealth {
                 parts[parts.count - 1] += String(format: L("verdict.more", " · +%d more"), listed.count - 1)
             }
         }
-        if parts.isEmpty { parts.append(L("verdict.calm", "All five channels calm")) }
+        // "All five calm" only when all five were read. With something else to say the line has no
+        // room for this too; the legend's empty track and VoiceOver carry it then.
+        if parts.isEmpty {
+            let missing = filter { $0.unread && $0.band == .calm }.count
+            if missing == count { parts.append(L("verdict.noReadings", "No readings from this Mac")) }
+            else if let names = unreadNames { parts.append(String(format: L("verdict.someCalm", "%1$d channels calm · no reading: %2$@"), count - missing, names)) }
+            else { parts.append(L("verdict.calm", "All five channels calm")) }
+        }
         // Low Power Mode caps performance on purpose. A panel that cannot see it leaves the reader
         // hunting for a fault that is a setting.
         if lowPower { parts.append(L("verdict.lowPower", "Low Power Mode")) }
@@ -568,7 +604,12 @@ extension Array where Element == ChannelHealth {
         if thermal >= .serious { lead = thermal.word + L("a11y.sentenceEnd", ". ") }
         if lowPower { lead += L("verdict.lowPower", "Low Power Mode") + L("a11y.sentenceEnd", ". ") }
         let listed = thermal >= .serious ? notable.filter { !$0.channel.isDie || $0.band > thermal.health } : notable
-        guard !listed.isEmpty else { return lead + L("a11y.allCalm", "All five channels calm.") }
+        guard !listed.isEmpty else {
+            guard let names = unreadNames else { return lead + L("a11y.allCalm", "All five channels calm.") }
+            let missing = filter { $0.unread && $0.band == .calm }.count
+            return lead + (missing == count ? L("verdict.noReadings", "No readings from this Mac") + L("a11y.sentenceEnd", ". ")
+                : String(format: L("a11y.someCalm", "%1$d channels calm. No reading for %2$@."), count - missing, names))
+        }
         let list = listed.map { c -> String in
             if c.channel == .memory, let memory { return memory }
             if let reading = c.reading {
@@ -577,7 +618,8 @@ extension Array where Element == ChannelHealth {
             return String(format: L("a11y.channel", "%1$@ %2$@, %3$d percent of the way to its limit"),
                           c.channel.name, c.band.word, Int((c.fill * 100).rounded()))
         }
-        return lead + list.joined(separator: L("a11y.joiner", ". ")) + L("a11y.restCalm", ". The rest calm.")
+        return lead + list.joined(separator: L("a11y.joiner", ". "))
+            + (unreadNames.map { String(format: L("a11y.restRead", ". The rest calm, with no reading for %@."), $0) } ?? L("a11y.restCalm", ". The rest calm."))
             + (notSlowed(thermal: thermal).map { L("a11y.after", " ") + $0 } ?? "")
     }
 
@@ -629,6 +671,7 @@ final class Sampler {
     /// an M3, an M5 Max — so the path those chips take can be run on the chip it was written on.
     private let ignoreHistograms = ProcessInfo.processInfo.environment["PWEMON_NO_HISTOGRAMS"] == "1"
     private var pressureClock = PressureClock()
+    private var reads = ReadLedger()
     private var primed = false
     /// `PWEMON_PRESSURE=warning` or `=critical` puts the memory level there for this process, the
     /// way `PWEMON_HARDWARE` puts another Mac's layout on this one. The real level needs root to
@@ -932,6 +975,9 @@ final class Sampler {
         sensorLock.lock()
         var sensors: [Sensor] = []
         var cpuT: [Double] = [], gpuT: [Double] = [], ssdT: [Double] = []
+        // A sensor that answers below the floor belongs to a die that is switched off, which is
+        // known, and not the same as no sensor.
+        var answered: Set<Channel> = []
         if allSensors { sensors.reserveCapacity(smcCPUKeys.count + smcGPUKeys.count + 32) }
         // A cluster that was parked at startup can wake up later, so re-classify now and then.
         if s.uptime - lastKeyScan > 10 { classifyLiveKeys(now: s.uptime) }
@@ -947,6 +993,7 @@ final class Sampler {
             for k in gpuKeys {
                 guard let v = smc.readFloat(k), v > 0, v < 150 else { continue }
                 if allSensors { sensors.append(Sensor(id: "smc.\(k)", name: k, value: Double(v), source: "SMC")) }
+                answered.insert(.gpu)
                 if Double(v) >= dieFloor { gpuT.append(Double(v)) }
             }
             if let p = smc.readFloat("PSTR"), p > 0 { s.sysPower = Double(p); s.sysPowerMeasured = true }
@@ -962,7 +1009,7 @@ final class Sampler {
             for (name, t) in hid.temperatures(only: allSensors ? nil : hotHIDNames) {
                 if allSensors { sensors.append(Sensor(id: "hid.\(name).\(sensors.count)", name: name, value: t, source: "HID")) }
                 if name.hasPrefix("pACC MTR") || name.hasPrefix("eACC MTR") { if t >= dieFloor { hidCPU.append(t) } }
-                else if name.hasPrefix("GPU MTR") { if t >= dieFloor { hidGPU.append(t) } }
+                else if name.hasPrefix("GPU MTR") { answered.insert(.gpu); if t >= dieFloor { hidGPU.append(t) } }
                 else if name.uppercased().contains("NAND") { ssdT.append(t) }
                 else if name.lowercased().contains("battery") || name.lowercased().contains("gas gauge") { s.batteryTemp = max(s.batteryTemp, t) }
             }
@@ -1016,6 +1063,13 @@ final class Sampler {
             s.diskWritePerSec = Double(moved.write) / dt
         }
         prevDisk = (disk, s.uptime); s.disk = disk
+
+        // A CPU that is running this has a temperature; if none was read, none was read.
+        if s.cpuTempMax > 0 { answered.insert(.cpu) }
+        if s.ssdTemp > 0 { answered.insert(.ssd) }
+        if s.sysPower > 0 { answered.insert(.power) }
+        if s.memory.total > 0, s.memory.used > 0 { answered.insert(.memory) }
+        s.unread = reads.update(answered: answered)
 
         let traffic = net.sample(now: s.uptime)
         s.netInPerSec = traffic.inPerSec; s.netOutPerSec = traffic.outPerSec

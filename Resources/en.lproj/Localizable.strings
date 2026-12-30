@@ -3,11 +3,14 @@
 "a11y.allCalm" = "All five channels calm.";
 "a11y.band" = "%1$@, %2$d percent of the way to its limit";
 "a11y.channel" = "%1$@ %2$@, %3$d percent of the way to its limit";
+"a11y.copied" = "Diagnostics copied";
 "a11y.figure" = "%1$@ %2$@, %3$@";
 "a11y.joiner" = ". ";
 "a11y.reading" = "%1$@, %2$@";
 "a11y.restCalm" = ". The rest calm.";
+"a11y.restRead" = ". The rest calm, with no reading for %@.";
 "a11y.sentenceEnd" = ". ";
+"a11y.someCalm" = "%1$d channels calm. No reading for %2$@.";
 "a11y.systemState" = "System state";
 "card.battery" = "BATTERY";
 "card.fans" = "FANS";
@@ -50,12 +53,15 @@
 "help.swapIO" = "Read back from swap · written out to swap, each second. Writing is what a Mac short of memory does; reading back is what makes it feel slow.";
 "help.thermalState" = "Reported by macOS from the machine's own thermal budget. 'Performance reduced' means the system is already throttling; the temperatures below are readings, not verdicts.";
 "help.traffic" = "Traffic on this Mac's own links — Ethernet and Wi-Fi, not counted again through a VPN. Top of the chart: %@.";
+"help.unread" = "Nothing was read for this channel, so its feather says nothing.";
 "help.window" = "Across the curve: mean %1$@, peak %2$@.";
 "hero.building" = "building %1$d/%2$d";
 "hero.gpuOnly" = "GPU %@";
 "hero.power" = "POWER";
 "hero.powerHelp" = "The system rail. 'rails' is the sum of the compute rails drawn below it — the rest is display, ports and everything else in the machine.";
+"hero.powerRails" = "RAILS TOTAL";
 "hero.rails" = "rails %@";
+"hero.railsHelp" = "This Mac gave no figure for the whole machine, so this is the compute rails added up. The display, the ports and everything else are not in it.";
 "install.dragInstead" = "Drag PWE Monitor to your Applications folder in Finder instead.";
 "install.failed" = "Could not move the app";
 "install.fromDisk" = "The app is running from a disk image. Moving it to Applications lets it stay installed, update itself, and start at login.";
@@ -67,6 +73,7 @@
 "install.stillRunning" = "This copy keeps running. Open PWE Monitor from your Applications folder when you are ready.";
 "install.title" = "Move PWE Monitor to your Applications folder?";
 "lang.system" = "Follow System";
+"list.comma" = ", ";
 "login.failed.body" = "You can set it yourself in System Settings, under General › Login Items.";
 "login.failed.title" = "macOS did not change launch at login";
 "login.move.body" = "macOS did not accept this copy as a login item because of where it is. Move it to Applications in Finder, open it from there, then turn this on again.";
@@ -83,6 +90,8 @@
 "menu.open" = "Open Dashboard";
 "menu.quit" = "Quit PWE Monitor";
 "menu.refresh" = "Refresh Every";
+"menu.report" = "Save a Report…";
+"menu.reportRunning" = "Writing the Report…";
 "menu.sections" = "Panel Sections";
 "menu.sensors" = "All Sensors";
 "menu.source" = "Source Code on GitHub";
@@ -98,6 +107,7 @@
 "menubar.compact" = "Power + temperature";
 "menubar.full" = "CPU + power + temperature";
 "menubar.icon" = "Wing only";
+"panel.below" = "Below: %@";
 "pressure.critical" = "Critical";
 "pressure.normal" = "Normal";
 "pressure.warning" = "Warning";
@@ -107,6 +117,9 @@
 "rename.keep" = "Keep Both";
 "rename.title" = "An older copy called PWE MAC MONITOR is still installed.";
 "rename.trash" = "Move Old Copy to Trash";
+"report.failed" = "Could not save the report";
+"report.failedBody" = "This Mac gave the report no readings. Copy Diagnostics still copies what the panel shows.";
+"report.message" = "Takes about 45 seconds. It holds this Mac's chip, sensors and readings: no names, no files, no address.";
 "row.address" = "Address";
 "row.app" = "App";
 "row.battery" = "Battery";
@@ -158,6 +171,8 @@
 "verdict.memory.critical" = "Memory pressure critical";
 "verdict.memory.warning" = "Memory pressure warning";
 "verdict.more" = " · +%d more";
+"verdict.noReadings" = "No readings from this Mac";
 "verdict.notSlowed" = "macOS rates the thermal state %@, so it has not slowed the chip. When it does, this line will say “Performance reduced” first.";
 "verdict.one" = "%1$@ %2$@ · %3$d%% to its limit";
 "verdict.reading" = "Reading…";
+"verdict.someCalm" = "%1$d channels calm · no reading: %2$@";

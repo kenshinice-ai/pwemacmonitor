@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import AppKit
+import os
 
 enum MenuBarMode: String, CaseIterable, Identifiable {
     case icon, compact, full
@@ -109,6 +110,10 @@ final class Monitor: ObservableObject {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }
     }
 
+    /// Usable height of the screen the panel is about to open on, set just before it does. With two
+    /// displays `NSScreen.main` is the one with the keyboard, not the one with the wing.
+    @Published var screenHeight: CGFloat?
+
     /// Set by the app delegate when the popover opens or closes.
     var isOpen = false {
         didSet {
@@ -157,7 +162,13 @@ final class Monitor: ObservableObject {
         let lang = Language(rawValue: defaults.string(forKey: "language") ?? "") ?? .system
         language = lang
         Loc.language = lang
+        // Read on the main thread, before the wing is drawn. How long that takes on Macs we do not
+        // have decides whether it should move (plan.md, O5): over 150 ms it should. `--report`
+        // prints the same figure.
+        let started = DispatchTime.now().uptimeNanoseconds
         sampler = Sampler()
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6
+        Logger(subsystem: "au.com.pwe.macmonitor", category: "launch").notice("sources opened in \(ms, format: .fixed(precision: 1)) ms")
         var info = sampler?.soc
         if let fake = Monitor.fakeTiers { info?.tiers = fake }
         soc = info
