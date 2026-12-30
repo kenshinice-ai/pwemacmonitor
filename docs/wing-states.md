@@ -44,7 +44,7 @@ these six readings before, and now derives from the same five channels.
 
 ### One number, two expressions
 
-`Snapshot.channels(chipClass:)` is the only place a band is decided. `overall`, the menu-bar
+`Snapshot.channels(powerClass:)` is the only place a band is decided. `overall`, the menu-bar
 glyph, the panel gauge and the legend all read from it, so a feather's length can never disagree
 with its colour, or with the number printed on the card below.
 

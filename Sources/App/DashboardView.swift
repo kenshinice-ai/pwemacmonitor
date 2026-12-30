@@ -262,7 +262,7 @@ struct DashboardView: View {
     private func fanRow(_ f: FanMetric) -> some View {
         VStack(spacing: 3) {
             HStack(spacing: 4) {
-                Text(f.id).font(Theme.ui(10)).foregroundStyle(Theme.muted(dark))
+                Text(f.name).font(Theme.ui(10)).foregroundStyle(Theme.muted(dark))
                 Spacer(minLength: 0)
                 Text(f.rpm == 0 ? L("value.idle", "idle") : "\(f.rpm) rpm").font(Theme.number(10, 600))
             }
@@ -738,6 +738,11 @@ private struct ControlBar: View {
             : Fmt.window(Double(Theme.historyLength) * monitor.interval)
     }
 
+    private func chipHelp(_ v: Double) -> String {
+        v == 1 ? L("help.refresh.one", "Refresh every second")
+               : String(format: L("help.refresh.many", "Refresh every %d seconds"), Int(v))
+    }
+
     var body: some View {
         HStack(spacing: Theme.s2) {
             Text(L("control.every", "EVERY")).font(Theme.label(8.5)).tracking(Theme.labelTracking(1.4))
@@ -757,8 +762,10 @@ private struct ControlBar: View {
                 .buttonStyle(.plain)
                 .focusable(false)
                 .focusEffectDisabled()          // no system blue focus ring inside the popover
-                .help(v == 1 ? L("help.refresh.one", "Refresh every second")
-                             : String(format: L("help.refresh.many", "Refresh every %d seconds"), Int(v)))
+                .help(chipHelp(v))
+                // The lit chip is colour and weight only; VoiceOver needs to be told.
+                .accessibilityLabel(chipHelp(v))
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
             // What the three sparklines cover. It is 89 samples times whichever chip is lit, so
             // it belongs beside the control that sets it rather than up on the chart — and here
@@ -767,7 +774,10 @@ private struct ControlBar: View {
                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, Theme.s1)
             Spacer(minLength: 0)
+            // Its own width, said here: SwiftUI stretches a wrapped NSView into any space going, and
+            // shared this row's with the Spacer, which left the icon 50 pt short of the edge.
             SettingsButton(dark: dark) { view in monitor.presentMenu?(view) }
+                .frame(width: 26, height: 20)
         }
         .padding(.horizontal, Theme.s4).padding(.vertical, Theme.s2)
     }
@@ -793,12 +803,13 @@ struct SettingsButton: NSViewRepresentable {
         v.focusRingType = .none
         v.imagePosition = .imageOnly
         v.title = ""
-        v.toolTip = L("control.settings", "Settings")
         v.present = present
         return v
     }
     func updateNSView(_ v: ButtonView, context: Context) {
         v.present = present
+        v.toolTip = L("control.settings", "Settings")
+        v.setAccessibilityLabel(L("control.settings", "Settings"))
         v.contentTintColor = NSColor(Theme.muted(dark))
     }
 
@@ -807,6 +818,16 @@ struct SettingsButton: NSViewRepresentable {
         override var intrinsicContentSize: NSSize { NSSize(width: 26, height: 20) }
         override var acceptsFirstResponder: Bool { false }
         override func mouseDown(with event: NSEvent) { present?(self) }
+        /// VoiceOver, Voice Control and Switch Control press a button; they never send it a mouse
+        /// event, so until 1.9.2 none of them could open the settings. From the run loop rather
+        /// than from inside the request: the menu stays open until it is answered, and whoever
+        /// asked would wait that long for a reply.
+        override func accessibilityPerformPress() -> Bool {
+            RunLoop.main.perform(inModes: [.common]) { [weak self] in
+                MainActor.assumeIsolated { if let self { self.present?(self) } }
+            }
+            return true
+        }
     }
 }
 

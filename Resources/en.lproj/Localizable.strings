@@ -23,7 +23,6 @@
 "control.every" = "EVERY";
 "control.settings" = "Settings";
 "error.hardware" = "Hardware sources unavailable — PWE Monitor needs an Apple Silicon Mac.";
-"error.login" = "Could not set launch at login — move the app to /Applications and try again.";
 "fmt.atLeast" = "%@+";
 "fmt.dur.m" = "%dm";
 "fmt.dur.s" = "%ds";
@@ -68,6 +67,13 @@
 "install.stillRunning" = "This copy keeps running. Open PWE Monitor from your Applications folder when you are ready.";
 "install.title" = "Move PWE Monitor to your Applications folder?";
 "lang.system" = "Follow System";
+"login.failed.body" = "You can set it yourself in System Settings, under General › Login Items.";
+"login.failed.title" = "macOS did not change launch at login";
+"login.move.body" = "macOS did not accept this copy as a login item because of where it is. Move it to Applications in Finder, open it from there, then turn this on again.";
+"login.move.title" = "Move PWE Monitor to your Applications folder first";
+"login.off.body" = "macOS lets only you turn it back on. In System Settings, under General › Login Items, turn on PWE Monitor.";
+"login.off.title" = "Launch at login is turned off in System Settings";
+"login.openSettings" = "Open Login Items";
 "menu.activity" = "Open Activity Monitor";
 "menu.copy" = "Copy Diagnostics";
 "menu.interval.many" = "%d seconds";
@@ -108,6 +114,7 @@
 "row.cpuAvg" = "CPU avg";
 "row.cpuMax" = "CPU max";
 "row.down" = "Down";
+"row.fan" = "Fan %d";
 "row.flow" = "Flow";
 "row.health" = "Health";
 "row.load" = "Load";

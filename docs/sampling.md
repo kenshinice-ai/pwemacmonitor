@@ -113,6 +113,36 @@ snapshotting the item again for the menu bar's other copies. That is the price o
 the menu bar. Skipping a redraw when nothing changed was measured and is not worth having: with
 the text styles, 1 refresh in 27 was identical to the one before.
 
+## 1.9.1 after a week, and why its peak says 393 MB (2026-12-30)
+
+Nothing grows. A copy of 1.9.1 that had run for seven and a half days on an M4 Max held 56 MB and
+292 Mach ports; a fresh one settles at 50 to 56 MB once the panel has been opened.
+
+**The peak is macOS opening a popover.** Its lifetime peak read 393 MB. A test copy that opened and
+closed the panel went from 55 to about 330 MB, usually back within one to two seconds, and eight openings
+ended where the first did. Frozen at the top, 274 MB of 325 was graphics memory ("owned unmapped
+(graphics)"); the app's own heap was 25 MB. A popover holding an empty view peaked at 311 MB, and
+turning its animation off changed nothing. Two 5K displays, macOS 27.3.1; other screens not measured.
+
+**Compare versions by instructions, not by share of a core.** The installed copy and a test copy
+started from a shell ran the same 3.6 billion instructions a minute, and showed 2.0 % and 0.9 %: the
+installed one is given slower cores. Panel closed, 2 s interval, `proc_pid_rusage`:
+
+| | Instructions a minute | Against 1.9.1 |
+|---|---|---|
+| 1.9.1, panel closed | 3.59 billion | |
+| 1.9.2, panel closed | 3.62 billion | the same |
+| 1.9.1, panel open | 7.0 billion | about twice |
+| 1.9.2, panel open | 6.7 billion | about the same as 1.9.1 open |
+| 30 s sampling with every screen off (planned for 1.10) | 0.64 billion | 82 % less |
+
+The last row was switched on by hand with the screens lit, so what macOS already saves with them
+off is not in it.
+
+Tried again and left out: setting the menu-bar image only when it changed saves 17 % in icon-only
+mode and nothing with the figures on. Reading only the sixteen hottest die keys saves 4 %, and in 4
+of 17 samples it missed the die altogether, because those keys had gone to sleep.
+
 ## Two ways the old figures were wrong
 
 The README used to say 19 ms a sample, 1.3 ms for the process table and 1.1 % of a core.

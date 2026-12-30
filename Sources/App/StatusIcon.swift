@@ -20,7 +20,8 @@ enum StatusIcon {
         let font = Theme.nsNumber(11.5, 500)
 
         var segments: [(String, NSColor)] = []
-        switch mode {
+        // Nothing has been measured before the first interval ends. The wing alone, not "0%  0.0 W".
+        switch s.primed ? mode : .icon {
         case .icon: break
         case .compact:
             segments = [(Fmt.watts(s.sysPower), label), (Fmt.temp(s.cpuTempMax), Theme.healthNS(s.cpuTempMaxHealth, dark: dark))]

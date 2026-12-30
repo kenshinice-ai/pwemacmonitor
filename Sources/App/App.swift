@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var monitor: Monitor!
 
     private var appearanceObserver: NSKeyValueObservation?
+    private var iconSpoken = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor = Monitor()
@@ -61,19 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Task { @MainActor in self?.refreshIcon() }
         }
         refreshIcon()
-        if !CommandLine.arguments.contains("--snapshot"), !CommandLine.arguments.contains("--popover-test"),
-           !CommandLine.arguments.contains("--wing-states"), !CommandLine.arguments.contains("--bench-icon"),
-           !CommandLine.arguments.contains("--updatecheck") {
+        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        if !checking {
             Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
         // After the interface is up, and only in an ordinary run: a screenshot or a self-check
         // must not depend on what a server says today. Does nothing on the network unless the
         // reader turned updates on.
-        if ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck"]
-            .allSatisfy({ !CommandLine.arguments.contains($0) }) {
-            Updater.shared.start()
-        }
+        if !checking { Updater.shared.start() }
+        if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
@@ -101,6 +99,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 }
             }
         }
+    }
+
+    /// Runs that draw or measure something and quit. They ask nobody anything.
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
+
+    /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
+    /// with nothing left to remove. The first and the last are the ones macOS may refuse.
+    /// Puts the switch back as it was. Prints what macOS answered, and passes when each change
+    /// ends with the switch showing what macOS says.
+    private func runLoginTest() -> Int32 {
+        let before = monitor.launchAtLogin
+        var ok = true
+        for (step, want) in [("off at first", false), ("on", true), ("off", false), ("off again", false)] {
+            let r = monitor.setLaunchAtLogin(want)
+            ok = ok && monitor.launchAtLogin == LoginItem.isOn && (want || !monitor.launchAtLogin)
+            print("  \(step): \(r.outcome) · switch \(monitor.launchAtLogin ? "on" : "off") · \(r.error ?? "no error")")
+        }
+        if before != monitor.launchAtLogin { monitor.setLaunchAtLogin(before) }
+        print("login: \(ok ? "ok" : "THE SWITCH AND macOS DISAGREE")")
+        return ok ? 0 : 1
     }
 
     /// Reproduces what the user actually sees: an NSPopover takes its size from the content view
@@ -206,6 +224,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             print(String(format: "%@: first layout %.0f pt, settled %.0f pt%@  · sensors %d · processes %d",
                          name, firstPass, settled, abs(firstPass - settled) < 1 ? " — stable" : "  ⚠️ RESIZES AFTER SHOW",
                          monitor.sensorList.count, monitor.snap.processes.count))
+            func button(in v: NSView) -> NSView? { v is SettingsButton.ButtonView ? v : v.subviews.lazy.compactMap(button).first }
+            if let b = button(in: host) {
+                print(String(format: "  settings button %.0f–%.0f pt of %.0f", b.convert(b.bounds, to: host).minX, b.convert(b.bounds, to: host).maxX, host.bounds.width))
+            }
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/dashboard-\(name).png"))
@@ -226,11 +248,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode, dark: dark)
         let s = monitor.snap
-        b.toolTip = String(format: "CPU %.0f%% · GPU %.0f%% · %.1f W · CPU %.0f° · GPU %.0f° · SSD %.0f°", s.cpuUsage * 100, s.gpuUsage * 100, s.sysPower, s.cpuTempMax, s.gpuTemp, s.ssdTemp)
+        // The button is a picture, so this sentence is all VoiceOver has of it. Set when it
+        // changes, not with every sample.
+        let spoken = "PWE Monitor" + L("a11y.sentenceEnd", ". ")
+            + (monitor.sampler == nil ? monitor.error?.message ?? ""
+               : monitor.channels.spoken(thermal: s.thermal, lowPower: s.lowPowerMode, memory: s.memoryVerdict, primed: s.primed))
+        if spoken != iconSpoken { iconSpoken = spoken; b.setAccessibilityLabel(spoken) }
+        // `Fmt` prints a dash for a temperature that was not read; this line used to print 0°.
+        b.toolTip = !s.primed ? "PWE Monitor"
+            : "CPU \(Fmt.pct(s.cpuUsage)) · GPU \(Fmt.pct(s.gpuUsage)) · " + String(format: "%.1f W", s.sysPower)
+                + " · CPU \(Fmt.temp(s.cpuTempMax)) · GPU \(Fmt.temp(s.gpuTemp)) · SSD \(Fmt.temp(s.ssdTemp))"
     }
 
     @objc private func click(_ sender: NSStatusBarButton) {
-        if NSApp.currentEvent?.type == .rightMouseUp { showMenu(from: sender); return }
+        // Control-click is the right click of a one-button mouse, everywhere else on a Mac.
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { showMenu(from: sender); return }
         if popover.isShown { popover.performClose(nil) } else { openPopover() }
     }
 
@@ -308,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.setSubmenu(sections, for: menu.addItem(withTitle: L("menu.sections", "Panel Sections"), action: nil, keyEquivalent: ""))
 
         menu.addItem(.separator())
+        monitor.refreshLaunchAtLogin()
         let login = menu.addItem(withTitle: L("menu.login", "Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         login.state = monitor.launchAtLogin ? .on : .off
         login.target = self
@@ -378,7 +412,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func openRepository() { NSWorkspace.shared.open(Install.repositoryURL) }
     @objc private func openSupport() { NSWorkspace.shared.open(Install.supportURL) }
-    @objc private func toggleLaunchAtLogin() { monitor.launchAtLogin.toggle() }
+    @objc private func toggleLaunchAtLogin() {
+        LoginItem.explain(monitor.setLaunchAtLogin(!monitor.launchAtLogin).outcome)
+    }
     @objc private func setMode(_ item: NSMenuItem) {
         if let r = item.representedObject as? String, let m = MenuBarMode(rawValue: r) { monitor.menuBarMode = m }
     }

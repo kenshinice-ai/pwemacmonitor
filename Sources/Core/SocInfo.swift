@@ -37,9 +37,13 @@ struct SocInfo {
     var tierSummary: String { tiers.map { "\($0.label)\($0.cores)" }.joined(separator: " + ") }
 
     var isLegacyNaming: Bool { Self.isLegacy(chipName) }
-    var chipClass: String {
-        for c in ["Ultra", "Max", "Pro"] where chipName.contains(c) { return c }
-        return "Base"
+    var chipClass: String { Self.chipClass(chipName) }
+    /// The power class by name, for the M family only. "Apple A18 Pro" is a phone's chip in a
+    /// MacBook: it says Pro and draws less than a base M, so it is graded as one (1.9.2).
+    static func chipClass(_ name: String) -> String {
+        let words = name.split(separator: " ")
+        guard let m = words.first(where: { $0.first == "M" && $0.dropFirst().first?.isNumber == true }) else { return "Base" }
+        return words.drop { $0 != m }.map(String.init).first { ["Ultra", "Max", "Pro"].contains($0) } ?? "Base"
     }
 
     static func load() -> SocInfo? {

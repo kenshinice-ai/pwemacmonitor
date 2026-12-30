@@ -251,7 +251,10 @@ struct CoreMetric: Identifiable {
 }
 
 struct FanMetric: Identifiable {
+    /// "Fan 1": what `--probe` and `--json` print, in English whatever the interface speaks.
     let id: String
+    let number: Int
+    var name: String { String(format: L("row.fan", "Fan %d"), number) }
     var rpm: Int, maxRPM: Int?
     var ratio: Double { maxRPM.map { zeroDiv(Double(rpm), Double($0)) } ?? 0 }
 }
@@ -947,7 +950,7 @@ final class Sampler {
                 guard let v = smc.read(k), let rpm = SMC.numeric(v), rpm >= 0, rpm < 100_000 else { continue }
                 var mx: Int? = nil
                 if let mv = smc.read(String(k.dropLast(2)) + "Mx"), let m = SMC.numeric(mv), m > 0 { mx = Int(m) }
-                s.fans.append(FanMetric(id: "Fan \(i + 1)", rpm: Int(rpm), maxRPM: mx))
+                s.fans.append(FanMetric(id: "Fan \(i + 1)", number: i + 1, rpm: Int(rpm), maxRPM: mx))
             }
         }
         if let hid {

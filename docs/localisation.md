@@ -84,16 +84,12 @@ to act on in the same form the CLI and the JSON already use.
 
 ## Typography
 
-**No Chinese font is bundled.** Measured 2026-09-02: Core Text cascades to PingFang SC on its own
-and matches the weight — `Inter` at 600 falls to `PingFangSC-Semibold`, `Playfair Display` at 500 to
-`PingFangSC-Medium`. In a mixed run the digits stay in Inter, so the tabular-figures feature that
-every changing number depends on is preserved:
+**No font is bundled at all, since 1.3.0.** The interface asks for the system font: SF Pro for Latin,
+and PingFang SC for Han at the matching weight, which macOS supplies itself. Numbers that change
+use its fixed-width digits (`Theme.number`). Until 1.2 the app shipped Inter and Playfair Display;
+Inter has no Han glyphs, so Chinese text was never drawn in it. `Theme.swift` records why they went.
 
-```
-"已压缩 4.2 GB"   runs: PingFangSC-Regular×3 + Inter-Regular×7
-```
-
-Two measurements that shaped the layout work:
+Two measurements that shaped the layout work (2026-09-02, with the bundled fonts of the time):
 
 | | Latin | Han |
 |---|---|---|
