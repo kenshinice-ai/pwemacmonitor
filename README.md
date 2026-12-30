@@ -102,7 +102,11 @@ The settings menu also carries **Refresh Every** (1–5 s), **Panel Sections** �
 ~200-key PMU sensor dump, each switchable and remembered — **Launch at Login**, **Language**, **Open Activity Monitor** — seeing which process is
 pegging a core is half the job, and this app deliberately cannot kill anything — and **Copy
 Diagnostics**, which puts the `--probe` reading plus the version and OS build on the clipboard for
-a bug report.
+a bug report. **Save a Report…** writes what `pwemon --report` prints to a file, without Terminal.
+
+If a crowded menu bar hides the wing, open the app again: the panel comes up by itself, in a window
+of its own when there is no wing to hang it on. On a screen shorter than the panel, the bottom edge
+fades and names the cards below it.
 
 ### The mark is the gauge
 
@@ -370,6 +374,8 @@ figures has something to judge:
 ```bash
 "/Applications/PWE Monitor.app/Contents/MacOS/pwemon" --report
 ```
+
+From 1.10, **Save a Report…** in the settings menu does the same and saves it as a text file.
 
 It fits on one screen. On a Mac in a shop — an M5 Pro, an M6, an M5 Ultra, anything not yet in
 [the list of tested chips](docs/power-rails.md) — that is the whole visit:
