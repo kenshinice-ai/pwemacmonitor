@@ -2,7 +2,7 @@ import Foundation
 
 /// Where the points of a curve go, by when they were taken rather than by how many there are.
 ///
-/// Until 1.11 a curve was "the last 89 samples", drawn evenly. A Mac that slept for five minutes
+/// Until 1.10 a curve was "the last 89 samples", drawn evenly. A Mac that slept for five minutes
 /// drew the reading before and the reading after side by side, joined by a line, under the words
 /// "last 3 min". Now a point stands where its own time puts it, one that is older than the window
 /// is not drawn, and two points with a hole between them are not joined.

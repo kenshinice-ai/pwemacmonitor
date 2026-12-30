@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
+        if CommandLine.arguments.contains("--dark-test") { runDarkTest() }
         if CommandLine.arguments.contains("--bench-icon") { WingStatesCheck.bench(); NSApp.terminate(nil) }
         if CommandLine.arguments.contains("--updatecheck") { exit(UpdaterSelfTest.run()) }
         if let i = CommandLine.arguments.firstIndex(of: "--wing-states"), i + 1 < CommandLine.arguments.count {
@@ -102,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     /// Runs that draw or measure something and quit. They ask nobody anything.
-    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test", "--dark-test"]
 
     /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
     /// with nothing left to remove. The first and the last are the ones macOS may refuse.
@@ -119,6 +120,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if before != monitor.launchAtLogin { monitor.setLaunchAtLogin(before) }
         print("login: \(ok ? "ok" : "THE SWITCH AND macOS DISAGREE")")
         return ok ? 0 : 1
+    }
+
+    /// `--dark-test`: told that the screens went off while they are on, which is what a missed wake
+    /// notification leaves behind. Passes when nothing is sampled meanwhile and the app finds its
+    /// own way back at the first thirty-second tick. Needs a screen that is on; takes 45 s.
+    private func runDarkTest() {
+        guard Displays.anyAwake() else { print("dark: needs a screen that is on"); exit(1) }
+        Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.monitor.screensDark(true)
+                let start = Date()
+                // One sample may already be on its way when the screens go.
+                var quietFrom: Double?, back: TimeInterval?, quiet = true
+                Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
+                    MainActor.assumeIsolated {
+                        let t = Date().timeIntervalSince(start), clock = self.monitor.snap.clock
+                        if self.monitor.screensAreDark {
+                            if t > 5, quietFrom == nil { quietFrom = clock }
+                            if let q = quietFrom, clock != q { quiet = false }
+                        } else if back == nil { back = t }
+                        let fresh = back != nil && clock != quietFrom
+                        guard (back.map { t > $0 + 5 } ?? false) || t > 40 else { return }
+                        let ok = quiet && fresh && (back ?? 99) < Monitor.darkInterval * 1.1 + 1
+                        print("dark: quiet \(quiet ? "yes" : "NO") · back by itself \(back.map { String(format: "after %.1f s", $0) } ?? "NEVER") · fresh figures \(fresh ? "yes" : "NO") — \(ok ? "ok" : "FAILED")")
+                        exit(ok ? 0 : 1)
+                    }
+                }
+            }
+        }
     }
 
     /// Reproduces what the user actually sees: an NSPopover takes its size from the content view

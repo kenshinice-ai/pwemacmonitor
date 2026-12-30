@@ -176,6 +176,10 @@ final class Monitor: ObservableObject {
     /// seconds and draws nothing. Not never, because how long the memory has been short is counted
     /// from samples, and a stop would lose the start of a spell. The moment a screen is back it
     /// samples and draws at once. The curves take no points meanwhile and show the gap.
+    ///
+    /// Getting back does not hang on the wake notification alone: a missed one would leave old
+    /// figures in the menu bar for as long as the panel stayed shut. Each thirty-second tick asks
+    /// the displays themselves first (`restart`), so the worst case is one tick.
     private(set) var screensAreDark = false
     nonisolated static let darkInterval = 30.0
     func screensDark(_ dark: Bool) {
@@ -230,7 +234,13 @@ final class Monitor: ObservableObject {
         // a core for it alone.
         t.schedule(deadline: .now() + (screensAreDark ? every : 0.05), repeating: every, leeway: .milliseconds(Int(every * 100)))
         let wantsAll = self.wantsAllSensors, open = self.panelOpen, order = self.requestedOrder
+        let dark = screensAreDark
         t.setEventHandler { [weak self] in
+            // A screen is on and nobody said so. `restart` samples at once, so this tick need not.
+            if dark, Displays.anyAwake() {
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.screensDark(false) } }
+                return
+            }
             // Reading `isOpen` needs the main actor; the flags carry it across, then sample off it.
             let s = sampler.sample(interval: iv, allSensors: wantsAll.value, detail: open.value, order: order.value)
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.publish(s) } }
