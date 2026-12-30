@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import AppKit
+import os
 
 enum MenuBarMode: String, CaseIterable, Identifiable {
     case icon, compact, full
@@ -62,6 +63,9 @@ final class Monitor: ObservableObject {
     private(set) var sensorList: [Sensor] = []
     private(set) var history: [String: [Double]] = ["cpu": [], "gpu": [], "power": [], "temp": [], "mem": [],
                                                     "netIn": [], "netOut": []]
+    /// When each point of `history` was taken: one list, because every series gains its point in
+    /// the same sample.
+    private(set) var historyTimes: [Double] = []
     @Published private(set) var revision = 0
     @Published private(set) var error: AppError?
 
@@ -71,7 +75,7 @@ final class Monitor: ObservableObject {
     @Published var interval: Double {
         didSet {
             defaults.set(interval, forKey: "interval")
-            if interval != oldValue { history = history.mapValues { _ in [] } }
+            if interval != oldValue { history = history.mapValues { _ in [] }; historyTimes = [] }
             restart()
         }
     }
@@ -106,11 +110,17 @@ final class Monitor: ObservableObject {
         didSet { defaults.set(language.rawValue, forKey: "language"); Loc.language = language; onUpdate?(); bump() }
     }
 
+    /// Usable height of the screen the panel is about to open on, set just before it does. With two
+    /// displays `NSScreen.main` is the one with the keyboard, not the one with the wing.
+    @Published var screenHeight: CGFloat?
+
     /// Set by the app delegate when the popover opens or closes.
     var isOpen = false {
         didSet {
             guard isOpen != oldValue else { return }
             panelOpen.value = isOpen
+            // Someone is looking, whatever the last notification said.
+            if isOpen { screensDark(false) }
             syncSensorPanel()
             if isOpen { bump() }
         }
@@ -152,12 +162,40 @@ final class Monitor: ObservableObject {
         let lang = Language(rawValue: defaults.string(forKey: "language") ?? "") ?? .system
         language = lang
         Loc.language = lang
+        // Read on the main thread, before the wing is drawn. How long that takes on Macs we do not
+        // have decides whether it should move (plan.md, O5): over 150 ms it should. `--report`
+        // prints the same figure.
+        let started = DispatchTime.now().uptimeNanoseconds
         sampler = Sampler()
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6
+        Logger(subsystem: "au.com.pwe.macmonitor", category: "launch").notice("sources opened in \(ms, format: .fixed(precision: 1)) ms")
         var info = sampler?.soc
         if let fake = Monitor.fakeTiers { info?.tiers = fake }
         soc = info
         hardware = Monitor.hardwareOverride() ?? sampler?.hardware ?? .laptop
         if sampler == nil { error = .noAppleSilicon }
+        restart()
+        let center = NSWorkspace.shared.notificationCenter
+        for (name, dark) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.screensDark(dark) }
+            }
+        }
+    }
+
+    /// Every screen is off: nobody can read anything this app draws. It then samples every thirty
+    /// seconds and draws nothing. Not never, because how long the memory has been short is counted
+    /// from samples, and a stop would lose the start of a spell. The moment a screen is back it
+    /// samples and draws at once. The curves take no points meanwhile and show the gap.
+    ///
+    /// Getting back does not hang on the wake notification alone: a missed one would leave old
+    /// figures in the menu bar for as long as the panel stayed shut. Each thirty-second tick asks
+    /// the displays themselves first (`restart`), so the worst case is one tick.
+    private(set) var screensAreDark = false
+    nonisolated static let darkInterval = 30.0
+    func screensDark(_ dark: Bool) {
+        guard dark != screensAreDark else { return }
+        screensAreDark = dark
         restart()
     }
 
@@ -200,14 +238,20 @@ final class Monitor: ObservableObject {
     func restart() {
         timer?.cancel()
         guard let sampler else { return }
-        let iv = interval
+        let iv = interval, every = screensAreDark ? Monitor.darkInterval : interval
         let t = DispatchSource.makeTimerSource(queue: queue)
         // A tenth of the interval of leeway: nobody can tell a reading taken at 2.0 s from one
         // taken at 2.2, and it lets the system fire this timer alongside others instead of waking
         // a core for it alone.
-        t.schedule(deadline: .now() + 0.05, repeating: iv, leeway: .milliseconds(Int(iv * 100)))
+        t.schedule(deadline: .now() + (screensAreDark ? every : 0.05), repeating: every, leeway: .milliseconds(Int(every * 100)))
         let wantsAll = self.wantsAllSensors, open = self.panelOpen, order = self.requestedOrder
+        let dark = screensAreDark
         t.setEventHandler { [weak self] in
+            // A screen is on and nobody said so. `restart` samples at once, so this tick need not.
+            if dark, Displays.anyAwake() {
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.screensDark(false) } }
+                return
+            }
             // Reading `isOpen` needs the main actor; the flags carry it across, then sample off it.
             let s = sampler.sample(interval: iv, allSensors: wantsAll.value, detail: open.value, order: order.value)
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.publish(s) } }
@@ -277,10 +321,10 @@ final class Monitor: ObservableObject {
         if let level = choiceLevel, level != s.memory.level { choiceLevel = nil; requestedOrder.value = nil }
         snap = s
         applyDemo()
+        if screensAreDark { return }
         if !s.sensors.isEmpty { sensorList = s.sensors }
-        push("cpu", s.cpuUsage); push("gpu", s.gpuUsage); push("power", s.sysPower)
-        push("temp", s.cpuTempMax); push("mem", s.memory.usedRatio)
-        push("netIn", s.netInPerSec); push("netOut", s.netOutPerSec)
+        record(["cpu": s.cpuUsage, "gpu": s.gpuUsage, "power": s.sysPower, "temp": s.cpuTempMax,
+                "mem": s.memory.usedRatio, "netIn": s.netInPerSec, "netOut": s.netOutPerSec], at: s.clock)
         onUpdate?()                 // the menu-bar glyph always refreshes
         if isOpen { bump() }        // the dashboard only when someone is looking
     }
@@ -328,11 +372,16 @@ final class Monitor: ObservableObject {
         }
     }
 
-    private func push(_ k: String, _ v: Double) {
-        var a = history[k] ?? []
-        a.append(v)
-        if a.count > Theme.historyLength { a.removeFirst(a.count - Theme.historyLength) }
-        history[k] = a
+    private func record(_ point: [String: Double], at time: Double) {
+        historyTimes.append(time)
+        let old = Curve.expired(historyTimes, step: interval, slots: Theme.historyLength)
+        historyTimes.removeFirst(old)
+        for (key, value) in point {
+            var a = history[key] ?? []
+            a.append(value)
+            a.removeFirst(min(old, a.count))
+            history[key] = a
+        }
     }
 
     /// System Settings can change it while the app runs, so it is read again each time a menu opens.

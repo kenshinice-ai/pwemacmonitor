@@ -134,7 +134,7 @@ installed one is given slower cores. Panel closed, 2 s interval, `proc_pid_rusag
 | 1.9.2, panel closed | 3.62 billion | the same |
 | 1.9.1, panel open | 7.0 billion | about twice |
 | 1.9.2, panel open | 6.7 billion | about the same as 1.9.1 open |
-| 30 s sampling with every screen off (planned for 1.10) | 0.64 billion | 82 % less |
+| 30 s sampling with every screen off (1.10) | 0.64 billion | 82 % less |
 
 The last row was switched on by hand with the screens lit, so what macOS already saves with them
 off is not in it.

@@ -26,13 +26,32 @@ struct DashboardView: View {
     private var dark: Bool { scheme == .dark }
     private var s: Snapshot { monitor.snap }
 
+    /// What is out of sight below, for the line at the bottom edge. No frame depends on it, so the
+    /// panel still settles in one layout pass (see the note at the top of this type). Kept as the
+    /// answer rather than as the positions behind it: those change with every step of a scroll,
+    /// and each change would draw the whole panel again.
+    @State private var below: [String] = []
+    private static let viewport = "body"
+
+    /// In reading order. Empty when everything is in view or the reader has reached the end. A card
+    /// counts as soon as the fade covers its last line: half a card with its figures washed out
+    /// looks finished, and it is the figures someone scrolls for.
+    private func hidden(_ places: [String: ClosedRange<CGFloat>]) -> [String] {
+        guard let end = places["end"]?.upperBound, end > maxBodyHeight + 4 else { return [] }
+        let readable = maxBodyHeight - MoreBelow.covers
+        func covered(_ name: String) -> Bool { places[name].map { $0.upperBound - Theme.s2 > readable } ?? false }
+        let parts = gridRows.flatMap { $0 } + (monitor.shows(.processes) ? [.processes] : [])
+        return parts.filter { covered($0.rawValue) }.map(\.title)
+            + (monitor.showSensors && covered("sensors") ? [L("menu.sensors", "All Sensors")] : [])
+    }
+
     /// Leaves room for the menu bar, the popover arrow and a margin at the bottom of the screen.
     /// `PWEMON_MAX_BODY` overrides it, so the small-screen path can be exercised on a large display.
     private var maxBodyHeight: CGFloat {
         if let override = ProcessInfo.processInfo.environment["PWEMON_MAX_BODY"], let v = Double(override) {
             return CGFloat(v)
         }
-        return max(320, (NSScreen.main?.visibleFrame.height ?? 900) - 190)
+        return max(320, (monitor.screenHeight ?? NSScreen.main?.visibleFrame.height ?? 900) - 190 - (Updater.shared.pending == nil ? 0 : UpdateRow.height))
     }
 
     var body: some View {
@@ -61,20 +80,32 @@ struct DashboardView: View {
                         Grid(horizontalSpacing: Theme.s2, verticalSpacing: Theme.s2) {
                             ForEach(rows, id: \.first) { row in
                                 if row.count == 2 {
-                                    GridRow { card(row[0], wide: false); card(row[1], wide: false) }
+                                    GridRow {
+                                        card(row[0], wide: false).placed(row[0].rawValue, in: Self.viewport)
+                                        card(row[1], wide: false).placed(row[1].rawValue, in: Self.viewport)
+                                    }
                                 } else {
-                                    GridRow { card(row[0], wide: true).gridCellColumns(2) }
+                                    GridRow { card(row[0], wide: true).placed(row[0].rawValue, in: Self.viewport).gridCellColumns(2) }
                                 }
                             }
                         }
                     }
-                    if monitor.shows(.processes) { processes }
-                    if monitor.showSensors { sensors }
+                    if monitor.shows(.processes) { processes.placed(PanelCard.processes.rawValue, in: Self.viewport) }
+                    if monitor.showSensors { sensors.placed("sensors", in: Self.viewport) }
                     signature
                 }
                 .padding(.horizontal, Theme.s4)
                 .padding(.vertical, Theme.s3)
+                .placed("end", in: Self.viewport)
             }
+            .coordinateSpace(name: Self.viewport)
+            .onPreferenceChange(Places.self) { found in
+                MainActor.assumeIsolated {
+                    let now = hidden(found)
+                    if now != below { below = now }
+                }
+            }
+            .overlay(alignment: .bottom) { if !below.isEmpty { MoreBelow(names: below, dark: dark) } }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.never)
             // Order matters: the clamp has to sit *inside* fixedSize. The other way round, the
@@ -82,6 +113,7 @@ struct DashboardView: View {
             .frame(maxHeight: maxBodyHeight)
             .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(Theme.stroke(dark))
+            UpdateRow(updater: Updater.shared, dark: dark)
             ControlBar(monitor: monitor, dark: dark)
         }
         .frame(width: Theme.width)
@@ -136,11 +168,16 @@ struct DashboardView: View {
                 // The second figure is `railPower`, not `allPower`: the four bars in the card
                 // directly below add up to exactly this number, and a reader who checks is
                 // entitled to find that they do. `allPower` omits DRAM and stays the JSON's.
-                heroStat(L("hero.power", "POWER"), Fmt.watts(s.sysPower),
-                         s.cpuPowerReadable ? String(format: L("hero.rails", "rails %@"), Fmt.watts(s.railPower))
+                //
+                // Where the Mac gives no whole-machine figure, the number is the rails added up,
+                // and the title says that instead of passing it off as the machine's.
+                let railsOnly = s.primed && !s.sysPowerMeasured
+                heroStat(railsOnly ? L("hero.powerRails", "RAILS TOTAL") : L("hero.power", "POWER"), Fmt.watts(s.sysPower),
+                         s.cpuPowerReadable && !railsOnly ? String(format: L("hero.rails", "rails %@"), Fmt.watts(s.railPower))
                                             : String(format: L("hero.gpuOnly", "GPU %@"), Fmt.watts(s.gpuPower)), nil, .calm,
                          monitor.powerHealth, monitor.history["power"] ?? [], ceiling: nil,
-                         help: L("hero.powerHelp", "The system rail. 'rails' is the sum of the compute rails drawn below it — the rest is display, ports and everything else in the machine."),
+                         help: railsOnly ? L("hero.railsHelp", "This Mac gave no figure for the whole machine, so this is the compute rails added up. The display, the ports and everything else are not in it.")
+                             : L("hero.powerHelp", "The system rail. 'rails' is the sum of the compute rails drawn below it — the rest is display, ports and everything else in the machine."),
                          window: Fmt.watts)
             }
         }
@@ -181,7 +218,8 @@ struct DashboardView: View {
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Sparkline(values: series, ceiling: ceiling, color: Theme.healthFill(h, dark: dark)).frame(height: 21).padding(.top, 2)
+            Sparkline(values: series, times: monitor.historyTimes, step: monitor.interval, ceiling: ceiling,
+                      color: Theme.healthFill(h, dark: dark)).frame(height: 21).padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -381,7 +419,7 @@ struct DashboardView: View {
                  : L("card.network", "NETWORK") + " · \(s.network.primaryInterface.uppercased())",
              fills: true) {
             let down = monitor.history["netIn"] ?? [], up = monitor.history["netOut"] ?? []
-            let trace = TrafficTrace(down: down, up: up,
+            let trace = TrafficTrace(down: down, up: up, times: monitor.historyTimes, step: monitor.interval,
                                      downColor: Theme.series(0, dark), upColor: Theme.series(2, dark))
                 .frame(height: 13)
                 .accessibilityHidden(true)      // the two rows under it say the same thing in words
@@ -709,8 +747,10 @@ private struct ChannelLegend: View {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.rail(dark))
-                            Capsule().fill(Theme.healthFill(c.band, dark: dark))
-                                .frame(width: max(2, g.size.width * c.fill))
+                            if !c.unread || c.band != .calm {
+                                Capsule().fill(Theme.healthFill(c.band, dark: dark))
+                                    .frame(width: max(2, g.size.width * c.fill))
+                            }
                         }
                     }
                     .frame(height: 3)
@@ -718,9 +758,43 @@ private struct ChannelLegend: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(c.channel.name)
-                .accessibilityValue(String(format: L("a11y.band", "%1$@, %2$d percent of the way to its limit"),
-                                           c.band.word, Int((c.fill * 100).rounded())))
+                .accessibilityValue(c.unread && c.band == .calm ? L("value.noReading", "no reading")
+                                    : String(format: L("a11y.band", "%1$@, %2$d percent of the way to its limit"),
+                                             c.band.word, Int((c.fill * 100).rounded())))
+                .help(c.unread && c.band == .calm ? L("help.unread", "Nothing was read for this channel, so its feather says nothing.") : "")
             }
+        }
+    }
+}
+
+/// A new version, said where it is seen. Until 1.10 only the settings menu knew, and nothing on
+/// screen said to open it. There only while a version waits, so the panel's height changes with
+/// that and not with a sample.
+private struct UpdateRow: View {
+    static let height: CGFloat = 29
+    @ObservedObject var updater: Updater
+    let dark: Bool
+
+    var body: some View {
+        if let version = updater.pending {
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
+                Updater.shared.checkNow()
+            } label: {
+                HStack(spacing: Theme.s1) {
+                    Image(systemName: "arrow.down.circle").font(.system(size: 11, weight: .medium))
+                    Text(String(format: L("menu.updateReady", "Install Version %@…"), version)).font(Theme.ui(10.5, 600))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.accent(dark))
+                .padding(.horizontal, Theme.s4)
+                .frame(height: UpdateRow.height - 1)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .focusEffectDisabled()
+            Divider().overlay(Theme.stroke(dark))
         }
     }
 }
@@ -784,6 +858,48 @@ private struct ControlBar: View {
 }
 
 // MARK: - Components
+
+/// Where the marked parts of the body are. See `DashboardView.hidden`.
+private struct Places: PreferenceKey {
+    static let defaultValue: [String: ClosedRange<CGFloat>] = [:]
+    static func reduce(value: inout [String: ClosedRange<CGFloat>], nextValue: () -> [String: ClosedRange<CGFloat>]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+private extension View {
+    func placed(_ name: String, in space: String) -> some View {
+        background(GeometryReader { g in
+            let f = g.frame(in: .named(space))
+            Color.clear.preference(key: Places.self, value: [name: f.minY...Swift.max(f.minY, f.maxY)])
+        })
+    }
+}
+
+/// The body fades out at the bottom edge and says what is under it. On a 13-inch Air the panel is
+/// taller than the screen, and with the scroll bar hidden nothing showed that it went on.
+private struct MoreBelow: View {
+    private static let height: CGFloat = 55
+    /// How much of the bottom edge can no longer be read: from where the ground is about half laid
+    /// over the text.
+    static let covers: CGFloat = 40
+    let names: [String]
+    let dark: Bool
+    var body: some View {
+        Text(String(format: L("panel.below", "Below: %@"), names.joined(separator: L("list.comma", ", "))))
+            .font(Theme.ui(9.5, 600)).foregroundStyle(Theme.ink(dark).opacity(0.75))
+            .lineLimit(1).truncationMode(.tail)
+            .padding(.horizontal, Theme.s4)
+            .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .bottom)
+            .padding(.bottom, Theme.s1)
+            .background(LinearGradient(stops: [.init(color: Theme.background(dark).opacity(0), location: 0),
+                                               .init(color: Theme.background(dark).opacity(0.94), location: 0.62),
+                                               .init(color: Theme.background(dark), location: 1)],
+                                       startPoint: .top, endPoint: .bottom))
+            .allowsHitTesting(false)            // scrolling and clicks go to what is under it
+            .accessibilityHidden(true)          // VoiceOver walks the cards themselves
+    }
+}
 
 /// The settings affordance. AppKit rather than SwiftUI's `Menu`, which insists on drawing a system
 /// focus ring inside the popover and cannot be talked out of it; this also means the gear and the
@@ -974,6 +1090,7 @@ struct CoreBar: View {
 /// download; with the floor, idle is a line along the bottom and a real transfer stands up from it.
 struct TrafficTrace: View {
     let down: [Double], up: [Double]
+    let times: [Double], step: Double
     let downColor: Color, upColor: Color
 
     static let floor = 1_000_000.0
@@ -990,29 +1107,38 @@ struct TrafficTrace: View {
             }
             .stroke(downColor.opacity(0.25), lineWidth: 1)
             // Same rule as `Sparkline`: below a readable footprint, the baseline and nothing else.
-            if down.count >= Sparkline.minimumSamples, up.count == down.count {
+            if down.count >= Sparkline.minimumSamples, up.count == down.count, times.count == down.count {
+                let runs = Curve.runs(times, step: step)
                 let d = points(down, top, g.size), u = points(up, top, g.size)
-                Path { p in
-                    p.move(to: CGPoint(x: d[0].x, y: g.size.height))
-                    d.forEach { p.addLine(to: $0) }
-                    p.addLine(to: CGPoint(x: d[d.count - 1].x, y: g.size.height))
-                    p.closeSubpath()
-                }
+                Path { p in p.addAreas(d, runs, floor: g.size.height) }
                 .fill(downColor.opacity(0.55))
-                Path { p in
-                    p.move(to: u[0])
-                    u.dropFirst().forEach { p.addLine(to: $0) }
-                }
+                Path { p in p.addLines(u, runs) }
                 .stroke(upColor, style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
             }
         }
     }
 
     private func points(_ values: [Double], _ top: Double, _ size: CGSize) -> [CGPoint] {
-        let n = CGFloat(Theme.historyLength - 1)
-        return values.enumerated().map { i, v in
-            CGPoint(x: size.width * CGFloat(i + Theme.historyLength - values.count) / n,
-                    y: size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
+        zip(Curve.x(times, step: step, slots: Theme.historyLength), values).map { x, v in
+            CGPoint(x: size.width * CGFloat(x), y: size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
+        }
+    }
+}
+
+private extension Path {
+    /// One line per run. See `Curve.runs`.
+    mutating func addLines(_ pts: [CGPoint], _ runs: [Range<Int>]) {
+        for r in runs {
+            move(to: pts[r.lowerBound])
+            pts[r].dropFirst().forEach { addLine(to: $0) }
+        }
+    }
+    mutating func addAreas(_ pts: [CGPoint], _ runs: [Range<Int>], floor: CGFloat) {
+        for r in runs {
+            move(to: CGPoint(x: pts[r.lowerBound].x, y: floor))
+            pts[r].forEach { addLine(to: $0) }
+            addLine(to: CGPoint(x: pts[r.upperBound - 1].x, y: floor))
+            closeSubpath()
         }
     }
 }
@@ -1022,14 +1148,14 @@ struct Sparkline: View {
     static let minimumSamples = 9
 
     let values: [Double]
+    let times: [Double], step: Double
     let ceiling: Double?
     let color: Color
     var body: some View {
         GeometryReader { g in
-            let n = CGFloat(Theme.historyLength - 1)
             let top = ceiling ?? Swift.max(values.max() ?? 1, 0.001)
-            let pts = values.enumerated().map { i, v in
-                CGPoint(x: g.size.width * CGFloat(i + Theme.historyLength - values.count) / n,
+            let pts = zip(Curve.x(times, step: step, slots: Theme.historyLength), values).map { x, v in
+                CGPoint(x: g.size.width * CGFloat(x),
                         y: g.size.height * (1 - CGFloat(Swift.min(1, Swift.max(0, v / top)))))
             }
             Path { p in
@@ -1042,18 +1168,11 @@ struct Sparkline: View {
             // has not been read yet. Drawn, that is a vertical spike against the baseline, which
             // reads as a broken chart rather than as a young one. Below a readable footprint the
             // card shows its baseline and nothing else, which is what is actually true.
-            if pts.count >= Sparkline.minimumSamples {
-                Path { p in
-                    p.move(to: CGPoint(x: pts[0].x, y: g.size.height))
-                    pts.forEach { p.addLine(to: $0) }
-                    p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: g.size.height))
-                    p.closeSubpath()
-                }
+            if pts.count >= Sparkline.minimumSamples, times.count == pts.count {
+                let runs = Curve.runs(times, step: step)
+                Path { p in p.addAreas(pts, runs, floor: g.size.height) }
                 .fill(LinearGradient(colors: [color.opacity(0.30), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                Path { p in
-                    p.move(to: pts[0])
-                    pts.dropFirst().forEach { p.addLine(to: $0) }
-                }
+                Path { p in p.addLines(pts, runs) }
                 .stroke(color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
             }
         }

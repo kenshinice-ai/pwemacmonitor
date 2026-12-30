@@ -26,15 +26,19 @@ enum PWEMacMonitorMain {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
     private var monitor: Monitor!
 
     private var appearanceObserver: NSKeyValueObservation?
     private var iconSpoken = ""
+    /// While this is ahead, the wing's place holds a tick: something was copied.
+    private var tickUntil = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        if !checking { Install.noteFirstLaunch() }
         monitor = Monitor()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = statusItem.button {
@@ -62,19 +66,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Task { @MainActor in self?.refreshIcon() }
         }
         refreshIcon()
-        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        var moving = false
         if !checking {
-            Install.offerToInstallIfNeeded()
+            moving = Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
         // After the interface is up, and only in an ordinary run: a screenshot or a self-check
         // must not depend on what a server says today. Does nothing on the network unless the
         // reader turned updates on.
         if !checking { Updater.shared.start() }
+        // Once, on the first launch: the app has no window and no Dock icon, and on a crowded menu
+        // bar the wing may not be drawn at all. Not from a copy that is about to hand over to the
+        // one in Applications; that one will do it.
+        if !checking, !moving, Install.takeFirstPanel() {
+            // A timer, not the main queue: an alert run from a main-queue block holds every other
+            // one, and the wing would stop for as long as the question stood.
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    self.askAboutUpdates()
+                    self.showPanel()
+                }
+            }
+        }
         if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
+        if CommandLine.arguments.contains("--dark-test") { runDarkTest() }
         if CommandLine.arguments.contains("--bench-icon") { WingStatesCheck.bench(); NSApp.terminate(nil) }
         if CommandLine.arguments.contains("--updatecheck") { exit(UpdaterSelfTest.run()) }
         if let i = CommandLine.arguments.firstIndex(of: "--wing-states"), i + 1 < CommandLine.arguments.count {
@@ -102,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     /// Runs that draw or measure something and quit. They ask nobody anything.
-    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test"]
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test", "--dark-test"]
 
     /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
     /// with nothing left to remove. The first and the last are the ones macOS may refuse.
@@ -119,6 +137,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if before != monitor.launchAtLogin { monitor.setLaunchAtLogin(before) }
         print("login: \(ok ? "ok" : "THE SWITCH AND macOS DISAGREE")")
         return ok ? 0 : 1
+    }
+
+    /// `--dark-test`: told that the screens went off while they are on, which is what a missed wake
+    /// notification leaves behind. Passes when nothing is sampled meanwhile and the app finds its
+    /// own way back at the first thirty-second tick. Needs a screen that is on; takes 45 s.
+    private func runDarkTest() {
+        guard Displays.anyAwake() else { print("dark: needs a screen that is on"); exit(1) }
+        Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.monitor.screensDark(true)
+                let start = Date()
+                // One sample may already be on its way when the screens go.
+                var quietFrom: Double?, back: TimeInterval?, quiet = true
+                Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
+                    MainActor.assumeIsolated {
+                        let t = Date().timeIntervalSince(start), clock = self.monitor.snap.clock
+                        if self.monitor.screensAreDark {
+                            if t > 5, quietFrom == nil { quietFrom = clock }
+                            if let q = quietFrom, clock != q { quiet = false }
+                        } else if back == nil { back = t }
+                        let fresh = back != nil && clock != quietFrom
+                        guard (back.map { t > $0 + 5 } ?? false) || t > 40 else { return }
+                        let ok = quiet && fresh && (back ?? 99) < Monitor.darkInterval * 1.1 + 1
+                        print("dark: quiet \(quiet ? "yes" : "NO") · back by itself \(back.map { String(format: "after %.1f s", $0) } ?? "NEVER") · fresh figures \(fresh ? "yes" : "NO") — \(ok ? "ok" : "FAILED")")
+                        exit(ok ? 0 : 1)
+                    }
+                }
+            }
+        }
     }
 
     /// Reproduces what the user actually sees: an NSPopover takes its size from the content view
@@ -247,6 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let b = statusItem.button else { return }
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode, dark: dark)
+        if tickUntil > Date(), let glyph = b.image { b.image = StatusIcon.ticked(glyph, dark: dark) }
         let s = monitor.snap
         // The button is a picture, so this sentence is all VoiceOver has of it. Set when it
         // changes, not with every sample.
@@ -269,10 +317,73 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func openPopover() {
         guard let b = statusItem.button else { return }
+        ownWindow?.close()              // one panel at a time
+        monitor.screenHeight = b.window?.screen?.visibleFrame.height
         monitor.isOpen = true
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// Asked once, on the first launch, before the panel opens. Nothing is requested from anywhere
+    /// until the answer is yes, and "Not Now" leaves the switch where it always was: off, in the
+    /// menu. A Mac that already ran an earlier version is not asked.
+    private func askAboutUpdates() {
+        guard Updater.isBuilt, !Updater.shared.automaticallyChecks else { return }
+        let alert = NSAlert()
+        alert.messageText = L("updates.ask.title", "Keep PWE Monitor up to date by itself?")
+        alert.informativeText = L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request names this app and its version: no macOS version, no hardware, no identifier. Only a version signed by PWE is installed.")
+            + "\n\n" + L("updates.ask.later", "You can change this at any time in the settings menu.")
+        alert.addButton(withTitle: L("menu.updatesAuto", "Update Automatically"))
+        alert.addButton(withTitle: L("install.notNow", "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { Updater.shared.automaticallyChecks = true }
+    }
+
+    /// The app was opened again while it runs: from Finder, Spotlight or Launchpad. Someone who
+    /// does that is looking for it.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return false
+    }
+
+    /// The panel, wherever it can be seen: under the wing, or in a window of its own when macOS is
+    /// not drawing the wing. A menu bar with no room left drops icons without saying so, and a
+    /// popover hung on one of those opens off the screen or behind the notch.
+    private func showPanel() {
+        if popover.isShown { return }
+        if wingIsVisible { openPopover() } else { openPanelInWindow() }
+    }
+
+    private var wingIsVisible: Bool {
+        guard statusItem.isVisible, let window = statusItem.button?.window, let screen = window.screen else { return false }
+        return window.occlusionState.contains(.visible) && screen.frame.intersects(window.frame)
+    }
+
+    private var ownWindow: NSWindow?
+    private func openPanelInWindow() {
+        if ownWindow == nil { monitor.screenHeight = NSScreen.main?.visibleFrame.height }
+        let window = ownWindow ?? {
+            let host = NSHostingController(rootView: DashboardView(monitor: monitor))
+            host.sizingOptions = [.preferredContentSize]
+            let w = NSWindow(contentViewController: host)
+            w.styleMask = [.titled, .closable]
+            w.title = "PWE Monitor"
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            ownWindow = w
+            return w
+        }()
+        monitor.isOpen = true
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard notification.object as? NSWindow === ownWindow else { return }
+        ownWindow = nil
+        monitor.isOpen = popover.isShown
     }
 
     /// Assigning `statusItem.menu` and then synthesising a click is the usual shortcut here, but it
@@ -353,6 +464,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         activity.target = self
         let copy = menu.addItem(withTitle: L("menu.copy", "Copy Diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "")
         copy.target = self
+        // No action while one is being written, which is what greys an item out.
+        let saving = ReportFile.shared.isRunning
+        let report = menu.addItem(withTitle: saving ? L("menu.reportRunning", "Writing the Report…") : L("menu.report", "Save a Report…"),
+                                  action: saving ? nil : #selector(saveReport), keyEquivalent: "")
+        report.target = self
 
         menu.addItem(.separator())
         // Two items, because they answer two different questions. The first is "is there a
@@ -437,9 +553,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             + CLI.summary(monitor.snap, soc: soc)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+        // The menu has closed and nothing else would show that anything happened.
+        tickUntil = Date().addingTimeInterval(1.2)
+        refreshIcon()
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: L("a11y.copied", "Diagnostics copied"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self] in self?.refreshIcon() }
     }
 
-    func popoverDidClose(_ notification: Notification) { monitor.isOpen = false }
+    @objc private func saveReport() { ReportFile.shared.save() }
+
+    func popoverDidClose(_ notification: Notification) { monitor.isOpen = ownWindow != nil }
     func popoverDidShow(_ notification: Notification) { monitor.isOpen = true }
 }
 
@@ -543,9 +667,13 @@ enum CLI {
         print("── Counters")
         channels(compact: true)
         Sampler.remembersWitness = false
+        let started = DispatchTime.now().uptimeNanoseconds
         guard let sampler = Sampler() else { print("Hardware sources unavailable (Apple Silicon required)"); exit(1) }
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6
         let soc = sampler.soc
         print("Model         \(soc.macModel)")
+        // Not quite the app's own figure: `channels` above has opened the same sources once already.
+        print(String(format: "Sources       opened in %.0f ms", ms))
 
         func note(_ text: String) { FileHandle.standardError.write((text + "\n").data(using: .utf8)!) }
         note("Reading for \(samples) s. For the GPU witness, give the GPU some work meanwhile (a video, a game, a render).")
@@ -650,11 +778,18 @@ enum CLI {
         // Warm up first: the sources open their connections on first use, and that is not a leak.
         for _ in 0..<5 { _ = sampler.sample(interval: 0, allSensors: true) }
         _ = sampler.readAllSensors()
+        // -1 is a count that could not be read. Two good readings or no verdict: until 1.10 a failed
+        // second one made the difference negative, and that passed.
         let before = machPortCount()
         for i in 0..<samples { _ = sampler.sample(interval: 0, allSensors: i % 2 == 0) }
         _ = sampler.readAllSensors()
-        let grown = machPortCount() - before
-        let ok = before > 0 && grown < 16
+        let after = machPortCount()
+        guard before > 0, after > 0 else {
+            print("portcheck: the port count could not be read (\(before) before, \(after) after)")
+            return 1
+        }
+        let grown = after - before
+        let ok = grown < 16
         print("portcheck: \(samples) samples, \(before) Mach ports before, \(grown >= 0 ? "+" : "")\(grown) after — \(ok ? "ok" : "LEAK")")
         return ok ? 0 : 1
     }
