@@ -75,11 +75,31 @@ enum Install {
         }
     }
 
-    /// Ask once, on first launch, if the app is not installed anywhere sensible.
-    @MainActor static func offerToInstallIfNeeded() {
-        guard !isInApplications else { return }
+    /// Owed: this Mac had no settings of ours when the app first ran, and has not been asked about
+    /// updates yet. The key is written as false then and true once asked, so it survives the move
+    /// from a disk image to Applications, and a Mac that had an earlier version has no key at all.
+    private static let firstQuestionKey = "didAskAboutUpdates"
+
+    /// Call before anything writes a setting. Sparkle and the status item both do, early.
+    static func noteFirstLaunch() {
+        guard let id = Bundle.main.bundleIdentifier,
+              UserDefaults.standard.persistentDomain(forName: id)?.isEmpty ?? true else { return }
+        UserDefaults.standard.set(false, forKey: firstQuestionKey)
+    }
+
+    static func takeFirstQuestion() -> Bool {
+        let d = UserDefaults.standard
+        guard d.object(forKey: firstQuestionKey) as? Bool == false else { return false }
+        d.set(true, forKey: firstQuestionKey)
+        return true
+    }
+
+    /// Ask once, on first launch, if the app is not installed anywhere sensible. True when the
+    /// reader said yes and a copy in Applications is taking over from this one.
+    @MainActor static func offerToInstallIfNeeded() -> Bool {
+        guard !isInApplications else { return false }
         let defaults = UserDefaults.standard
-        guard isOnReadOnlyVolume || !defaults.bool(forKey: promptedKey) else { return }
+        guard isOnReadOnlyVolume || !defaults.bool(forKey: promptedKey) else { return false }
         defaults.set(true, forKey: promptedKey)
 
         let alert = NSAlert()
@@ -91,16 +111,18 @@ enum Install {
         alert.addButton(withTitle: L("install.notNow", "Not Now"))
         alert.alertStyle = .informational
         NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
 
         do {
             try moveToApplications()
+            return true
         } catch {
             let failure = NSAlert()
             failure.messageText = L("install.failed", "Could not move the app")
             failure.informativeText = error.localizedDescription + "\n\n"
                 + L("install.dragInstead", "Drag PWE Monitor to your Applications folder in Finder instead.")
             failure.runModal()
+            return false
         }
     }
 

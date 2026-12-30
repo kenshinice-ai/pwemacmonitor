@@ -138,6 +138,8 @@
 "thermal.fair" = "Slightly elevated";
 "thermal.nominal" = "Nominal";
 "thermal.serious" = "Performance reduced";
+"updates.ask.later" = "You can change this at any time in the settings menu.";
+"updates.ask.title" = "Keep PWE Monitor up to date by itself?";
 "value.charging" = "charging";
 "value.cycles" = "%1$.0f%% · %2$d cycles";
 "value.hm" = "%1$dh %2$dm";

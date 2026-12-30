@@ -168,3 +168,5 @@
 "install.notOpened" = "「应用程序」里的副本没能打开";
 "install.stillRunning" = "当前这份会继续运行。准备好后，从「应用程序」文件夹打开 PWE Monitor。";
 "row.fan" = "风扇 %d";
+"updates.ask.title" = "让 PWE Monitor 自己保持最新？";
+"updates.ask.later" = "以后随时可以在设置菜单里改。";

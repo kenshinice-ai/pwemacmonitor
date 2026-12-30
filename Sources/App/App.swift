@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var iconSpoken = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        if !checking { Install.noteFirstLaunch() }
         monitor = Monitor()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = statusItem.button {
@@ -62,15 +64,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Task { @MainActor in self?.refreshIcon() }
         }
         refreshIcon()
-        let checking = Self.selfChecks.contains { CommandLine.arguments.contains($0) }
+        var moving = false
         if !checking {
-            Install.offerToInstallIfNeeded()
+            moving = Install.offerToInstallIfNeeded()
             Install.offerToRemovePredecessorIfNeeded()
         }
         // After the interface is up, and only in an ordinary run: a screenshot or a self-check
         // must not depend on what a server says today. Does nothing on the network unless the
         // reader turned updates on.
         if !checking { Updater.shared.start() }
+        // Not from a copy that is about to hand over to the one in Applications; that one will ask.
+        if !checking, !moving, Updater.isBuilt, Install.takeFirstQuestion() {
+            // A timer, not the main queue: an alert run from a main-queue block holds every other
+            // one, and the wing would stop for as long as the question stood.
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in
+                MainActor.assumeIsolated { self.askAboutUpdates() }
+            }
+        }
         if CommandLine.arguments.contains("--login-test") { exit(runLoginTest()) }
         if CommandLine.arguments.contains("--open") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPopover() } }
         if CommandLine.arguments.contains("--panel-window") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openPanelWindow() } }
@@ -104,6 +114,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     /// Runs that draw or measure something and quit. They ask nobody anything.
     private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test", "--dark-test"]
+
+    /// Asked once, on the first launch. Nothing is requested from anywhere until the answer is yes,
+    /// and "Not Now" leaves the switch where it always was: off, in the menu. A Mac that already ran
+    /// an earlier version is not asked.
+    private func askAboutUpdates() {
+        guard !Updater.shared.automaticallyChecks else { return }
+        let alert = NSAlert()
+        alert.messageText = L("updates.ask.title", "Keep PWE Monitor up to date by itself?")
+        alert.informativeText = L("menu.updatesAutoTip", "When on, fetches the update list from pwestudio.site once a day. A new version downloads by itself and installs when you quit PWE Monitor. The request names this app and its version: no macOS version, no hardware, no identifier. Only a version signed by PWE is installed.")
+            + "\n\n" + L("updates.ask.later", "You can change this at any time in the settings menu.")
+        alert.addButton(withTitle: L("menu.updatesAuto", "Update Automatically"))
+        alert.addButton(withTitle: L("install.notNow", "Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { Updater.shared.automaticallyChecks = true }
+    }
 
     /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
     /// with nothing left to remove. The first and the last are the ones macOS may refuse.

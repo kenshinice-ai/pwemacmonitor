@@ -52,7 +52,8 @@ enum UpdateFeed {
 /// this app's team.
 ///
 /// Off until the reader turns it on, as the old reminder was: `SUEnableAutomaticChecks` is false
-/// in Info.plist, so Sparkle never asks on its own and the menu's switch is the only way in. With
+/// in Info.plist, so Sparkle never asks on its own. The ways in are the menu's switch and one
+/// question on a first launch (`AppDelegate.askAboutUpdates`, 1.10). With
 /// the switch on, a new version downloads by itself and installs when the app quits
 /// (`SUAutomaticallyUpdate`). "Check for Updates…" is its own consent for one check.
 ///
