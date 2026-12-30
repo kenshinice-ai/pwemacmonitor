@@ -140,6 +140,8 @@ echo "── self-checks ──────────────────�
 # Two hundred samples must not cost a Mach port. Every release up to 1.5.2 leaked one per sample
 # and was ended by the kernel after about six days; nothing shorter than this notices.
 "build/PWE Monitor.app/Contents/MacOS/pwemon" --portcheck | sed 's/^/  /'
+# The figures in the menu bar must not push the icons beside them about.
+"build/PWE Monitor.app/Contents/MacOS/pwemon" --widthcheck | tail -1 | sed 's/^/  /'
 # Every band in the interface, swept across every reachable reading.
 CHECKS="${TMPDIR:-/tmp}/pwe-mac-monitor-build"
 swiftc -O Sources/Core/*.swift Tools/thresholds/main.swift -o "$CHECKS/thresholds"

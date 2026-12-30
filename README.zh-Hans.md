@@ -14,7 +14,7 @@
 
 [English](README.md) · **简体中文**
 
-<img src="docs/menubar-full-dark.png" alt="菜单栏读数" width="240">
+<img src="docs/menubar-full-dark.png" alt="菜单栏读数" width="285">
 
 <img src="docs/dashboard-zh-dark.png" alt="面板,深色" width="330"> <img src="docs/dashboard-zh-light.png" alt="面板,浅色" width="330">
 
@@ -73,8 +73,10 @@ English 与简体中文。默认跟随你的 Mac;设置菜单里的**语言**可
 | | |
 |---|---|
 | <img src="docs/menubar-icon-dark.png" width="90"> | **仅羽翼** —— 标记本身就是仪表 |
-| <img src="docs/menubar-compact-dark.png" width="150"> | **功耗 + 温度** |
-| <img src="docs/menubar-full-dark.png" width="200"> | **CPU + 功耗 + 温度** |
+| <img src="docs/menubar-compact-dark.png" width="176"> | **功耗 + 温度** |
+| <img src="docs/menubar-full-dark.png" width="237"> | **CPU + 功耗 + 温度** |
+
+每个数字都按最长的读数留好位置，功耗从 9.9 跳到 10 的时候，旁边的图标不会跟着动。
 
 ### 它适配你手上这台 Mac
 

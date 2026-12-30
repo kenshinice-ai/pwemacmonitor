@@ -14,7 +14,7 @@ One self-contained app — no Homebrew, no helper processes, no runtime to insta
 
 **English** · [简体中文](README.zh-Hans.md)
 
-<img src="docs/menubar-full-dark.png" alt="Menu bar readout" width="240">
+<img src="docs/menubar-full-dark.png" alt="Menu bar readout" width="285">
 
 <img src="docs/dashboard-dark.png" alt="Dashboard, dark" width="330"> <img src="docs/dashboard-light.png" alt="Dashboard, light" width="330">
 
@@ -83,8 +83,11 @@ Left-click opens the dashboard. Right-click opens settings.
 | | |
 |---|---|
 | <img src="docs/menubar-icon-dark.png" width="90"> | **Wing only** — the mark itself is the gauge |
-| <img src="docs/menubar-compact-dark.png" width="150"> | **Power + temperature** |
-| <img src="docs/menubar-full-dark.png" width="200"> | **CPU + power + temperature** |
+| <img src="docs/menubar-compact-dark.png" width="176"> | **Power + temperature** |
+| <img src="docs/menubar-full-dark.png" width="237"> | **CPU + power + temperature** |
+
+Each figure keeps the room its longest value needs, so the icons beside it stay where they are when
+the watts go from 9.9 to 10.
 
 ### It fits the Mac it is on
 
@@ -271,12 +274,13 @@ Before a release that changes anything about updating, run `Tools/update-test.sh
 finds a new one on a signed feed served from 127.0.0.1 and installs it. `--auto` needs no clicks;
 without it you click through Sparkle's own window, which nothing else here can verify.
 
-Before it builds anything to ship it runs three checks, and stops on the first that fails:
+Before it builds anything to ship it runs four checks, and stops on the first that fails:
 
 | Check | What it proves |
 |---|---|
 | `pwemon --updatecheck` | Update checks are off until turned on; a check names the app and its version in its User-Agent, with no macOS version, hardware or identifier; the feed and the key are the ones installed copies trust; the build has Sparkle in it. |
 | `pwemon --portcheck` | Two hundred samples do not cost a Mach port. [Why that one exists](docs/sampling.md). |
+| `pwemon --widthcheck` | The menu-bar figures keep one width through every reading each class of chip can show. |
 | `Tools/thresholds` | Every band in the interface, across every reachable reading. |
 
 After notarising — the app on its own, then the disk image, each stapled — and before it tags, it

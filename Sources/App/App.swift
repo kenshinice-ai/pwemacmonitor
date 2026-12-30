@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
         if CommandLine.arguments.contains("--dark-test") { runDarkTest() }
         if CommandLine.arguments.contains("--bench-icon") { WingStatesCheck.bench(); NSApp.terminate(nil) }
+        if CommandLine.arguments.contains("--widthcheck") { exit(StatusIcon.widthCheck()) }
         if CommandLine.arguments.contains("--updatecheck") { exit(UpdaterSelfTest.run()) }
         if let i = CommandLine.arguments.firstIndex(of: "--wing-states"), i + 1 < CommandLine.arguments.count {
             WingStatesCheck.write(to: CommandLine.arguments[i + 1])
@@ -120,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     /// Runs that draw or measure something and quit. They ask nobody anything.
-    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test", "--dark-test"]
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--widthcheck", "--updatecheck", "--login-test", "--dark-test"]
 
     /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
     /// with nothing left to remove. The first and the last are the ones macOS may refuse.

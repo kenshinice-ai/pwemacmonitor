@@ -78,3 +78,32 @@ enum StatusIcon {
         return image
     }
 }
+
+extension StatusIcon {
+    /// `--widthcheck`: every reading each class of chip can show, in every style. Passes when a
+    /// style keeps one width throughout, so nothing beside the glyph moves.
+    static func widthCheck() -> Int32 {
+        var failed = 0
+        for powerClass in ["", "iMac", "Pro", "Max", "Ultra"] {
+            let envelope = Snapshot.powerEnvelope(powerClass)
+            func width(_ mode: MenuBarMode, cpu: Double = 0, watts: Double = 0, temp: Double = 0) -> CGFloat {
+                var s = Snapshot()
+                s.primed = true
+                s.cpuUsage = cpu; s.sysPower = watts; s.cpuTempMax = temp
+                return render(s, channels: [], overall: .calm, powerHealth: .calm, mode: mode,
+                              powerEnvelope: envelope, dark: true).size.width
+            }
+            for mode in MenuBarMode.allCases {
+                let resting = width(mode)
+                let moved = (0...100).filter { width(mode, cpu: Double($0) / 100) != resting }.map { "\($0)%" }
+                    + (0...Int(envelope * 100)).filter { width(mode, watts: Double($0) / 100) != resting }.map { "\(Double($0) / 100) W" }
+                    + (0...125).filter { width(mode, temp: Double($0)) != resting }.map { "\($0)°" }
+                failed += moved.count
+                print("  \(powerClass.isEmpty ? "base" : powerClass) \(mode.rawValue): \(String(format: "%.1f", resting)) pt"
+                      + (moved.isEmpty ? "" : " — MOVES at \(moved.prefix(4).joined(separator: ", ")) (\(moved.count) readings)"))
+            }
+        }
+        print("widthcheck: \(failed == 0 ? "ok" : "\(failed) READINGS CHANGE THE WIDTH")")
+        return failed == 0 ? 0 : 1
+    }
+}
