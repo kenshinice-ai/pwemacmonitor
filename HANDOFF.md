@@ -8,7 +8,7 @@
 
 ## 等 Lee
 
-- **[动手] 真机试 1.9.2 的开机启动和设置按钮** — 试过再发；构建在 `~/Developer/tools-2026-12-30/mac-monitor/build/`，分支 `local/1.9.2`，只在本机 · 不试就不发 1.9.2 · 自 2026-12-30
+- **[动手] 真机试 1.9.2 的开机启动和设置按钮** — 照 `~/Developer/tools-2026-12-30/MONITOR-1.9.2-真机步骤.md` 做，约 10 分钟；分支 `local/1.9.2`，只在本机 · 不试就不发 1.9.2 · 自 2026-12-30
 - **[决定] 屏幕全灭时 30 秒采一次（1.10 的 D2）** — 推荐做，先补「没收到唤醒通知也能恢复」；实测工作量少 82%，依据在 `local/1.9.2` 的 `docs/sampling.md` · 不定则 1.10 不含这一项 · 自 2026-12-30
 
 ## 自动更新（1.9.0，2026-11-28 发布并上线）
@@ -53,6 +53,7 @@ Lee 2026-11-28 定：改用 Sparkle 自动更新。做法在 `../AUTO-UPDATE.md`
 
 ## 排着要做的
 
+- **`--portcheck` 会放过一次读取失败（放进 1.10，不进 1.9.2）。** `machPortCount()` 读取失败返回 -1。如果只有采样后的那次失败，`grown` 是负数，照样判 ok（`Sources/App/App.swift` 的 `portCheck`）。改法：两次读数都要大于 0，否则报失败并退出 1。工具站总台 2026-12-30 提出，已对代码核实。负责人 PWE Monitor 会话。
 - **M5 Pro 只显示 GPU 一条电源轨。** 同日店里 MacBook Pro M5 Pro（P10 + S5）CPU、ANE 都没有。可能是证人在空闲时不判，也可能 M5 Pro 的 CLPC 驱动不在表里。未核实。1.9.1 发布后，下次去店里照 README「A Mac we have not seen」跑一次 `pwemon --report`，拍一张照，就分得清。同一张照片也回答 M6 的 `pmgr-child` 频率表和 M5 Ultra 的 CLPC 驱动。负责人 Lee。
 - **同类软件里值得做的（2026-12-17 读的 macmon、Stats、mactop 的 GitHub）。** 按价值排：
   1. 从 CLPC 读回 DRAM 功耗（macmon 0.12.0 起，表里 index 26）。要先在本机和 `powermetrics` 对照，需要 Lee 输一次 sudo 密码。
