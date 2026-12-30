@@ -650,11 +650,18 @@ enum CLI {
         // Warm up first: the sources open their connections on first use, and that is not a leak.
         for _ in 0..<5 { _ = sampler.sample(interval: 0, allSensors: true) }
         _ = sampler.readAllSensors()
+        // -1 is a count that could not be read. Two good readings or no verdict: until 1.10 a failed
+        // second one made the difference negative, and that passed.
         let before = machPortCount()
         for i in 0..<samples { _ = sampler.sample(interval: 0, allSensors: i % 2 == 0) }
         _ = sampler.readAllSensors()
-        let grown = machPortCount() - before
-        let ok = before > 0 && grown < 16
+        let after = machPortCount()
+        guard before > 0, after > 0 else {
+            print("portcheck: the port count could not be read (\(before) before, \(after) after)")
+            return 1
+        }
+        let grown = after - before
+        let ok = grown < 16
         print("portcheck: \(samples) samples, \(before) Mach ports before, \(grown >= 0 ? "+" : "")\(grown) after — \(ok ? "ok" : "LEAK")")
         return ok ? 0 : 1
     }
