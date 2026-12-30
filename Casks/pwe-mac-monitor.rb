@@ -13,8 +13,8 @@
 # Remember to update version and sha256 on every release.
 
 cask "pwe-mac-monitor" do
-  version "1.9.2"
-  sha256 "eb042aaea1e037625c88652fc6e78d0e6b9ee209de318c72ad96483bd27d1b59"
+  version "1.10.0"
+  sha256 "b7f1e763fb2c98a1d10df659c01f2781bcebebf3fae87e819ec6fa8af72b34cf"
 
   url "https://github.com/kenshinice-ai/pwemacmonitor/releases/download/v#{version}/PWE-MAC-MONITOR-#{version}.dmg"
   name "PWE Monitor"
