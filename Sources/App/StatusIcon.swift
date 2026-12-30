@@ -27,34 +27,27 @@ enum StatusIcon {
     private static let wingHeight: CGFloat = 11.5   // 18.6 pt wide — the standard's 24 px minimum at 2x
     private static var wingWidth: CGFloat { wingHeight * BrandMark.aspect }
 
-    /// Each figure has the room its longest value needs and sits at the right of it, so the glyph
-    /// keeps one width while it runs. It used to be as wide as the figures of the moment: watts
-    /// crossing from "9.9 W" to "10 W" moved every icon to its left, every few seconds.
-    /// `powerEnvelope` decides whether watts need three digits: a base chip never prints them.
     static func render(_ s: Snapshot, channels: [ChannelHealth], overall: Health, powerHealth: Health,
-                       mode: MenuBarMode, powerEnvelope: Double = 140, dark: Bool) -> NSImage {
+                       mode: MenuBarMode, dark: Bool) -> NSImage {
         let label: NSColor = dark ? .white : .black
         let font = Theme.nsNumber(11.5, 500)
 
-        var segments: [(text: String, color: NSColor, room: [String])] = []
-        let cpuRoom = ["100%"], tempRoom = ["100°"], wattsRoom = powerEnvelope >= 100 ? ["100 W"] : ["99 W", "9.9 W"]
+        var segments: [(text: String, color: NSColor)] = []
         // Nothing has been measured before the first interval ends. The wing alone, not "0%  0.0 W".
         switch s.primed ? mode : .icon {
         case .icon: break
         case .compact:
-            segments = [(Fmt.watts(s.sysPower), Theme.healthNS(powerHealth, dark: dark), wattsRoom),
-                        (Fmt.temp(s.cpuTempMax), Theme.healthNS(s.cpuTempMaxHealth, dark: dark), tempRoom)]
+            segments = [(Fmt.watts(s.sysPower), Theme.healthNS(powerHealth, dark: dark)),
+                        (Fmt.temp(s.cpuTempMax), Theme.healthNS(s.cpuTempMaxHealth, dark: dark))]
         case .full:
-            segments = [(Fmt.pct(s.cpuUsage), label, cpuRoom),
-                        (Fmt.watts(s.sysPower), Theme.healthNS(powerHealth, dark: dark), wattsRoom),
-                        (Fmt.temp(s.cpuTempMax), Theme.healthNS(s.cpuTempMaxHealth, dark: dark), tempRoom)]
+            segments = [(Fmt.pct(s.cpuUsage), label),
+                        (Fmt.watts(s.sysPower), Theme.healthNS(powerHealth, dark: dark)),
+                        (Fmt.temp(s.cpuTempMax), Theme.healthNS(s.cpuTempMaxHealth, dark: dark))]
         }
 
         let gap: CGFloat = 6, lead: CGFloat = 3, trail: CGFloat = 2
         func measure(_ t: String) -> CGFloat { (t as NSString).size(withAttributes: [.font: font]).width }
-        let drawn = segments.map { measure($0.text) }
-        // A figure longer than its room still gets all of its own width, never a cut.
-        let widths = zip(segments, drawn).map { seg, own in max(own, seg.room.map(measure).max() ?? 0) }
+        let widths = segments.map { measure($0.text) }
         let textRun = widths.reduce(0, +) + CGFloat(max(segments.count - 1, 0)) * gap
         let width = lead + wingWidth + (segments.isEmpty ? 0 : gap + textRun) + trail
 
@@ -69,7 +62,7 @@ enum StatusIcon {
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: seg.color]
                 let str = seg.text as NSString
                 let h = str.size(withAttributes: attrs).height
-                str.draw(at: NSPoint(x: x + widths[i] - drawn[i], y: (height - h) / 2), withAttributes: attrs)
+                str.draw(at: NSPoint(x: x, y: (height - h) / 2), withAttributes: attrs)
                 x += widths[i] + gap
             }
             return true
