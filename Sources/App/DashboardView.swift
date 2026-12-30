@@ -34,13 +34,15 @@ struct DashboardView: View {
     private static let viewport = "body"
 
     /// In reading order. Empty when everything is in view or the reader has reached the end. A card
-    /// counts once less than half of it shows.
+    /// counts as soon as the fade covers its last line: half a card with its figures washed out
+    /// looks finished, and it is the figures someone scrolls for.
     private func hidden(_ places: [String: ClosedRange<CGFloat>]) -> [String] {
         guard let end = places["end"]?.upperBound, end > maxBodyHeight + 4 else { return [] }
+        let readable = maxBodyHeight - MoreBelow.covers
+        func covered(_ name: String) -> Bool { places[name].map { $0.upperBound - Theme.s2 > readable } ?? false }
         let parts = gridRows.flatMap { $0 } + (monitor.shows(.processes) ? [.processes] : [])
-        var names = parts.filter { c in places[c.rawValue].map { ($0.lowerBound + $0.upperBound) / 2 > maxBodyHeight } ?? false }.map(\.title)
-        if monitor.showSensors, let s = places["sensors"], s.lowerBound > maxBodyHeight - 40 { names.append(L("menu.sensors", "All Sensors")) }
-        return names
+        return parts.filter { covered($0.rawValue) }.map(\.title)
+            + (monitor.showSensors && covered("sensors") ? [L("menu.sensors", "All Sensors")] : [])
     }
 
     /// Leaves room for the menu bar, the popover arrow and a margin at the bottom of the screen.
@@ -877,6 +879,10 @@ private extension View {
 /// The body fades out at the bottom edge and says what is under it. On a 13-inch Air the panel is
 /// taller than the screen, and with the scroll bar hidden nothing showed that it went on.
 private struct MoreBelow: View {
+    private static let height: CGFloat = 55
+    /// How much of the bottom edge can no longer be read: from where the ground is about half laid
+    /// over the text.
+    static let covers: CGFloat = 40
     let names: [String]
     let dark: Bool
     var body: some View {
@@ -884,7 +890,7 @@ private struct MoreBelow: View {
             .font(Theme.ui(9.5, 600)).foregroundStyle(Theme.ink(dark).opacity(0.75))
             .lineLimit(1).truncationMode(.tail)
             .padding(.horizontal, Theme.s4)
-            .frame(maxWidth: .infinity, minHeight: 55, alignment: .bottom)
+            .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .bottom)
             .padding(.bottom, Theme.s1)
             .background(LinearGradient(stops: [.init(color: Theme.background(dark).opacity(0), location: 0),
                                                .init(color: Theme.background(dark).opacity(0.94), location: 0.62),
