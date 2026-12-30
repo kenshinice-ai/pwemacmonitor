@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if CommandLine.arguments.contains("--popover-test") { runPopoverTest() }
         if CommandLine.arguments.contains("--dark-test") { runDarkTest() }
         if CommandLine.arguments.contains("--bench-icon") { WingStatesCheck.bench(); NSApp.terminate(nil) }
+        if CommandLine.arguments.contains("--widthcheck") { exit(StatusIcon.widthCheck()) }
         if CommandLine.arguments.contains("--updatecheck") { exit(UpdaterSelfTest.run()) }
         if let i = CommandLine.arguments.firstIndex(of: "--wing-states"), i + 1 < CommandLine.arguments.count {
             WingStatesCheck.write(to: CommandLine.arguments[i + 1])
@@ -120,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     /// Runs that draw or measure something and quit. They ask nobody anything.
-    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--updatecheck", "--login-test", "--dark-test"]
+    private static let selfChecks = ["--snapshot", "--popover-test", "--wing-states", "--bench-icon", "--widthcheck", "--updatecheck", "--login-test", "--dark-test"]
 
     /// `--login-test`: the menu's switch, off before it was ever on, then on, off, and off again
     /// with nothing left to remove. The first and the last are the ones macOS may refuse.
@@ -279,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/dashboard-\(name).png"))
             for mode in MenuBarMode.allCases {
-                let img = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: mode, dark: dark)
+                let img = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: mode, powerEnvelope: Snapshot.powerEnvelope(monitor.powerClass), dark: dark)
                 let scaled = NSImage(size: NSSize(width: img.size.width * 4, height: img.size.height * 4), flipped: false) { r in
                     (dark ? NSColor(white: 0.12, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill(); r.fill()
                     img.draw(in: r); return true }
@@ -293,7 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func refreshIcon() {
         guard let b = statusItem.button else { return }
         let dark = b.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode, dark: dark)
+        b.image = StatusIcon.render(monitor.snap, channels: monitor.channels, overall: monitor.overall, powerHealth: monitor.powerHealth, mode: monitor.menuBarMode,
+                                    powerEnvelope: Snapshot.powerEnvelope(monitor.powerClass), dark: dark)
         if tickUntil > Date(), let glyph = b.image { b.image = StatusIcon.ticked(glyph, dark: dark) }
         let s = monitor.snap
         // The button is a picture, so this sentence is all VoiceOver has of it. Set when it

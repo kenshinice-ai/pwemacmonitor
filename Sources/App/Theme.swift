@@ -150,7 +150,8 @@ extension Color {
 
 enum Fmt {
     static func pct(_ v: Double) -> String { String(format: "%.0f%%", v * 100) }
-    static func watts(_ v: Double) -> String { v >= 10 ? String(format: "%.0f W", v) : String(format: "%.1f W", v) }
+    /// From 9.95 up it rounds to ten: "10 W", never "10.0 W".
+    static func watts(_ v: Double) -> String { v >= 9.95 ? String(format: "%.0f W", v) : String(format: "%.1f W", v) }
     static func temp(_ v: Double) -> String { v > 0 ? String(format: "%.0f°", v) : "—" }
     static func temp1(_ v: Double) -> String { v > 0 ? String(format: "%.1f°C", v) : "—" }
     static func ghz(_ mhz: Int) -> String { mhz > 0 ? String(format: "%.2f GHz", Double(mhz) / 1000) : "—" }
