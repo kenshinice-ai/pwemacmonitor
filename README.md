@@ -391,9 +391,10 @@ prints a dash, and in JSON `power.readable` says which rails were measured and
 
 ## What it costs to run
 
-Measured on an M4 Max under macOS 27.0.1, panel closed, default 2-second refresh, full menu-bar
-text, over 60 s with `proc_pid_rusage`: **1.5–1.8 % of one core**, 18 MB (1.6.0 on 2026-10-10;
-1.7.0 read 1.60 % and 1.73 % on 2026-10-12).
+Measured on an M4 Max under macOS 27.3.1, panel closed, default 2-second refresh, full menu-bar
+text, over 60 s with `proc_pid_rusage`: **about 2 % of one core** (1.9.1 after a week of running,
+2026-12-30), and about 55 MB once the panel has been opened. macOS decides which cores it runs on:
+the same work on faster ones read 0.9 %.
 
 About 12 ms of CPU per sample is the sampler (`Tools/bench`, on the app's own queue and spacing);
 about as much again is the menu bar being redrawn with the new figures. A longer interval costs
